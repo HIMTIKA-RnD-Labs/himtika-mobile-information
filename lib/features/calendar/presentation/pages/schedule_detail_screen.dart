@@ -22,6 +22,19 @@ import '../../domain/entities/workspace_with_members.dart';
 // HALAMAN 2: DETAIL JADWAL & KALENDER
 // ===========================================================================
 
+/// Returns the full-month UTC range corresponding to the local month boundaries.
+({DateTime start, DateTime end}) _getMonthUtcRange(DateTime month) {
+  final startLocal = DateTime(month.year, month.month, 1);
+  final endLocal = DateTime(month.year, month.month + 1, 0, 23, 59, 59, 999);
+  return (start: startLocal.toUtc(), end: endLocal.toUtc());
+}
+
+/// Normalizes an event timestamp to a UTC calendar day key using the user's local date.
+DateTime _toLocalCalendarDayKey(DateTime eventDateTime) {
+  final local = eventDateTime.toLocal();
+  return DateTime.utc(local.year, local.month, local.day);
+}
+
 class ScheduleDetailScreen extends StatelessWidget {
   final WorkspaceWithMembers workspaceWithMembers;
 
@@ -34,17 +47,13 @@ class ScheduleDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) {
-        // Tentukan rentang tanggal default (bulan saat ini)
-        final now = DateTime.now();
-        final firstDay = DateTime(now.year, now.month, 1);
-        final lastDay = DateTime(now.year, now.month + 1, 0);
+        final range = _getMonthUtcRange(DateTime.now());
 
-        // PERBAIKAN DI SINI: Gunakan event LoadEventsInRange
         return sl<EventBloc>()
           ..add(LoadEventsInRange(
             workspaceId: workspaceWithMembers.workspace.id,
-            startDate: firstDay,
-            endDate: lastDay,
+            startDate: range.start,
+            endDate: range.end,
           ));
       },
       child: _ScheduleDetailView(
@@ -85,12 +94,11 @@ class _ScheduleDetailViewState extends State<_ScheduleDetailView> {
   }
 
   void _loadEventsForMonth(DateTime month) {
-    final firstDay = DateTime(month.year, month.month, 1);
-    final lastDay = DateTime(month.year, month.month + 1, 0);
+    final range = _getMonthUtcRange(month);
     context.read<EventBloc>().add(LoadEventsInRange(
       workspaceId: widget.workspaceWithMembers.workspace.id,
-      startDate: firstDay,
-      endDate: lastDay,
+      startDate: range.start,
+      endDate: range.end,
     ));
   }
 
@@ -136,7 +144,7 @@ class _ScheduleDetailViewState extends State<_ScheduleDetailView> {
         return BlocProvider.value(
           value: BlocProvider.of<EventBloc>(context),
           child: _ModifyEventDialog(
-            selectedDate: event.startTime, 
+            selectedDate: event.startTime.toLocal(),
             workspaceId: widget.workspaceWithMembers.workspace.id,
             eventToEdit: event,
           ),
@@ -187,7 +195,7 @@ class _ScheduleDetailViewState extends State<_ScheduleDetailView> {
               hashCode: (key) => key.day * 1000000 + key.month * 10000 + key.year,
             );
             for (var event in state.events) {
-              final day = DateTime.utc(event.startTime.year, event.startTime.month, event.startTime.day);
+              final day = _toLocalCalendarDayKey(event.startTime);
               if (newMap[day] == null) newMap[day] = [];
               newMap[day]!.add(event);
             }
