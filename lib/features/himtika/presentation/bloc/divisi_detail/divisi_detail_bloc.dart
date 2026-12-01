@@ -313,16 +313,6 @@ final Map<String, Map<String, dynamic>> _divisiDatabase = {
             'position': 'Anggota Dept. College Edu',
             'image': 'src/features/himtika/divisi/edukasi/rifqy.png'
           },
-          {
-            'name': 'Shidqy Khairu Dwijaya',
-            'position': 'Anggota Dept. College Edu',
-            'image': 'src/features/himtika/divisi/edukasi/shidqy.png'
-          },
-          {
-            'name': 'Nadrina Pratama Hilyawanti',
-            'position': 'Anggota Dept. College Edu',
-            'image': 'src/features/himtika/divisi/edukasi/nadrina.png'
-          },
         ]
       },
       {
@@ -344,16 +334,6 @@ final Map<String, Map<String, dynamic>> _divisiDatabase = {
             'name': 'Nugraha Adani',
             'position': 'Anggota Dept. Skill Edu',
             'image': 'src/features/himtika/divisi/edukasi/nugi.png'
-          },
-          {
-            'name': 'Bahrul Alakin',
-            'position': 'Anggota Dept. Skill Edu',
-            'image': 'src/features/himtika/divisi/edukasi/bahrul.png'
-          },
-          {
-            'name': 'Ori Suhana',
-            'position': 'Anggota Dept. Skill Edu',
-            'image': 'src/features/himtika/divisi/edukasi/ori.png'
           },
         ]
       },
@@ -395,16 +375,6 @@ final Map<String, Map<String, dynamic>> _divisiDatabase = {
             'name': 'M. Zidane Akbari',
             'position': 'Anggota Dept. MC',
             'image': 'src/features/himtika/divisi/infokom/zidane.png'
-          },
-          {
-            'name': 'Rizki Isma Ramadhani',
-            'position': 'Anggota Dept. MC',
-            'image': 'src/features/himtika/divisi/infokom/isma.png'
-          },
-          {
-            'name': 'Dwiyandra Raysha P. S.',
-            'position': 'Anggota Dept. MC',
-            'image': 'src/features/himtika/divisi/infokom/raysha.png'
           },
         ]
       },

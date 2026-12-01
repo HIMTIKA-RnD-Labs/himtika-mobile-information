@@ -387,22 +387,6 @@ class HimtikaDefaultStructure {
     ),
     DefaultMember(
       division: 'Divisi Edukasi',
-      department: 'Dept. College Education',
-      position: 'Anggota Dept. College Edu',
-      name: 'Shidqy Khairu Dwijaya',
-      defaultAsset: 'src/features/himtika/divisi/edukasi/shidqy.png',
-      urutan: 4,
-    ),
-    DefaultMember(
-      division: 'Divisi Edukasi',
-      department: 'Dept. College Education',
-      position: 'Anggota Dept. College Edu',
-      name: 'Nadrina Pratama Hilyawanti',
-      defaultAsset: 'src/features/himtika/divisi/edukasi/nadrina.png',
-      urutan: 5,
-    ),
-    DefaultMember(
-      division: 'Divisi Edukasi',
       department: 'Dept. Skill Education',
       position: 'Ketua Dept. Skill Edu',
       name: 'Inong Muliya Zahra',
@@ -424,22 +408,6 @@ class HimtikaDefaultStructure {
       name: 'Nugraha Adani',
       defaultAsset: 'src/features/himtika/divisi/edukasi/nugi.png',
       urutan: 8,
-    ),
-    DefaultMember(
-      division: 'Divisi Edukasi',
-      department: 'Dept. Skill Education',
-      position: 'Anggota Dept. Skill Edu',
-      name: 'Bahrul Alakin',
-      defaultAsset: 'src/features/himtika/divisi/edukasi/bahrul.png',
-      urutan: 9,
-    ),
-    DefaultMember(
-      division: 'Divisi Edukasi',
-      department: 'Dept. Skill Education',
-      position: 'Anggota Dept. Skill Edu',
-      name: 'Ori Suhana',
-      defaultAsset: 'src/features/himtika/divisi/edukasi/ori.png',
-      urutan: 10,
     ),
 
     // --- Divisi Infokom ---
@@ -482,22 +450,6 @@ class HimtikaDefaultStructure {
       name: 'M. Zidane Akbari',
       defaultAsset: 'src/features/himtika/divisi/infokom/zidane.png',
       urutan: 5,
-    ),
-    DefaultMember(
-      division: 'Divisi Infokom',
-      department: 'Dept. Media Creative',
-      position: 'Anggota Dept. MC',
-      name: 'Rizki Isma Ramadhani',
-      defaultAsset: 'src/features/himtika/divisi/infokom/isma.png',
-      urutan: 6,
-    ),
-    DefaultMember(
-      division: 'Divisi Infokom',
-      department: 'Dept. Media Creative',
-      position: 'Anggota Dept. MC',
-      name: 'Dwiyandra Raysha P. S.',
-      defaultAsset: 'src/features/himtika/divisi/infokom/raysha.png',
-      urutan: 7,
     ),
     DefaultMember(
       division: 'Divisi Infokom',
