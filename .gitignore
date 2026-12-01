@@ -50,3 +50,9 @@ PROJECT_ANALYSIS.md
 PRD_HIMTIKA_MANAGEMENT.md
 REVERT_TESTING_MODE.md
 
+# Android Signing & Build
+android/key.properties
+android/build/
+*.jks
+*.keystore
+
