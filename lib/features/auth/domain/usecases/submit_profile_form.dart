@@ -53,13 +53,16 @@ class SubmitProfileForm {
   }
 
   void _validateInputs(SubmitProfileFormParams p) {
-    if (p.fullName.trim().length < 2) {
+    final trimmedFullName = p.fullName.trim();
+    if (trimmedFullName.length < 2) {
       throw Exception('Nama lengkap minimal 2 karakter.');
     }
+    if (trimmedFullName.length > 100) {
+      throw Exception('Nama lengkap maksimal 100 karakter.');
+    }
 
-    final RegExp nameRegExp = RegExp(r'^[a-zA-Z0-9_ ]{3,20}$');
-    if (!nameRegExp.hasMatch(p.fullName.trim())) {
-      // Pesan error juga diupdate agar sesuai dengan aturan validasi
+    final RegExp nameRegExp = RegExp(r'^[a-zA-Z0-9_ ]+$');
+    if (!nameRegExp.hasMatch(trimmedFullName)) {
       throw Exception(
           'Nama lengkap hanya boleh berisi huruf, angka, spasi, atau underscore');
     }

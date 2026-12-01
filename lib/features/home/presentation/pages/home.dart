@@ -212,24 +212,29 @@ class _HomePageState extends State<HomePage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "Selamat Datang,",
-                                style: TextStyle(
-                                    color: Colors.white, fontSize: 14),
-                              ),
-                              Text(
-                                state.currentUser?.fullName ?? 'Pengguna',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Selamat Datang,",
+                                  style: TextStyle(
+                                      color: Colors.white, fontSize: 14),
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  state.currentUser?.fullName ?? 'Pengguna',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Row(
                             children: [
                               // 4. Bungkus IconButton dengan BlocBuilder
@@ -728,7 +733,7 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () async {
-                      const phoneNumber = "62895404280001";
+                      const phoneNumber = "6282125622387";
                       const message =
                           "Halo, saya mengalami gangguan pada aplikasi HIMTIKA...";
 
