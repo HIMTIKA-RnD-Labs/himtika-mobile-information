@@ -138,6 +138,7 @@ import 'package:himtika_mobile_information/features/hicode/domain/repositories/h
 import 'package:himtika_mobile_information/features/hicode/data/repositories/hicode_repository_impl.dart';
 import 'package:himtika_mobile_information/features/hicode/data/datasources/hicode_remote_datasource.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/usecases/get_main_screen_data.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/usecases/get_category_detail_data.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/usecases/get_chapter_list_data.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/main_screen/main_screen_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/chapter_detail/chapter_detail_bloc.dart';
@@ -451,6 +452,7 @@ Future<void> initDependencies() async {
       () => HiCodeRepositoryImpl(remoteDatasource: sl()));
   // Usecases
   sl.registerLazySingleton(() => GetMainScreenData(sl()));
+  sl.registerLazySingleton(() => GetCategoryDetailData(sl()));
   sl.registerLazySingleton(() => GetChapterListData(sl()));
   sl.registerLazySingleton(() => GetChapterContent(sl()));
   sl.registerLazySingleton(() => UpdateScrollPosition(sl()));

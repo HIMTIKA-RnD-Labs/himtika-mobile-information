@@ -3,12 +3,13 @@ import 'package:himtika_mobile_information/features/auth/domain/usecases/get_cur
 
 abstract class HiCodeRemoteDatasource {
   Future<Map<String, dynamic>> getMainScreenData();
+  Future<Map<String, dynamic>> getCategoryDetailData(String categoryId);
   Future<Map<String, dynamic>> getChapterListData(String materialId);
   Future<Map<String, dynamic>> getChapterContent(String chapterId, String userId);
   Future<List<Map<String, dynamic>>> getQuestions(String relatedId, String questionType);
   Future<Map<String, dynamic>> submitAnswers(Map<String, String> answers, {int? timeTakenSeconds});
   Future<void> updateScrollPosition(String chapterId, double position, bool hasReachedBottom);
-  Future<List<Map<String, dynamic>>> getLeaderboard(String filter);
+  Future<List<Map<String, dynamic>>> getLeaderboard(String filter, {String? categoryId});
 }
 
 class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
@@ -32,6 +33,22 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
     );
     // Hasil RPC adalah objek tunggal, bukan list, jadi langsung return
     return data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> getCategoryDetailData(String categoryId) async {
+    final user = await getCurrentUser();
+    if (user == null) {
+      throw Exception('Pengguna tidak terautentikasi.');
+    }
+    final data = await client.rpc(
+      'get_hicode_category_detail',
+      params: {
+        'p_user_id': user.id,
+        'p_category_id': categoryId,
+      },
+    );
+    return Map<String, dynamic>.from(data as Map);
   }
 
   @override
@@ -110,8 +127,15 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getLeaderboard(String filter) async { // <-- Tambahkan ini nanti
-    final data = await client.rpc('get_leaderboard', params: {'p_filter': filter});
+  Future<List<Map<String, dynamic>>> getLeaderboard(
+    String filter, {
+    String? categoryId,
+  }) async {
+    final params = <String, dynamic>{'p_filter': filter};
+    if (categoryId != null && categoryId.isNotEmpty) {
+      params['p_category_id'] = categoryId;
+    }
+    final data = await client.rpc('get_leaderboard', params: params);
     return List<Map<String, dynamic>>.from(data ?? []);
   }
 }

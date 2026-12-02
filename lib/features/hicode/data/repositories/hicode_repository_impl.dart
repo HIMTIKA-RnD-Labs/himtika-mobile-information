@@ -1,5 +1,8 @@
+import 'package:himtika_mobile_information/features/hicode/data/models/hicode_category_detail_model.dart';
 import 'package:himtika_mobile_information/features/hicode/data/models/hicode_category_model.dart';
+import 'package:himtika_mobile_information/features/hicode/data/models/hicode_material_model.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_category.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_category_detail.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_material.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_chapter.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/repositories/hicode_repository.dart';
@@ -18,97 +21,132 @@ class HiCodeRepositoryImpl implements HiCodeRepository {
   HiCodeRepositoryImpl({required this.remoteDatasource});
 
   @override
-  Future<(List<HiCodeCategory>, List<HiCodeMaterial>, bool, bool, DateTime?)> getMainScreenData() async {
+  Future<(List<HiCodeCategory>, List<HiCodeMaterial>, bool, bool, DateTime?)>
+      getMainScreenData() async {
     final data = await remoteDatasource.getMainScreenData();
 
     final categories = (data['categories'] as List? ?? [])
-        .map((category) => HiCodeCategoryModel.fromMap(category))
+        .map((category) => HiCodeCategoryModel.fromMap(
+            Map<String, dynamic>.from(category as Map)))
         .toList();
 
     final materials = (data['materials'] as List? ?? [])
-        .map((material) {
-          return HiCodeMaterial(
-            id: material['id'],
-            title: material['title'],
-            imageUrl: material['image_url'],
-            borderColor: material['border_color'],
-            totalChapters: (material['total_chapters'] as int?) ?? 0,
-            completedChapters: (material['completed_chapters'] as int?) ?? 0,
-          );
-        })
+        .map((material) => HiCodeMaterialModel.fromMap(
+            Map<String, dynamic>.from(material as Map)))
         .toList();
 
-    // Ambil data baru
-    final allMaterialsComplete = data['all_materials_complete'] as bool? ?? false;
+    final allMaterialsComplete =
+        data['all_materials_complete'] as bool? ?? false;
     final canTakeExamToday = data['can_take_exam_today'] as bool? ?? false;
     final nextExamAtString = data['next_exam_available_at'] as String?;
-    final nextExamAvailableAt = nextExamAtString != null ? DateTime.tryParse(nextExamAtString) : null;
+    final nextExamAvailableAt =
+        nextExamAtString != null ? DateTime.tryParse(nextExamAtString) : null;
 
     return (
       categories,
       materials,
       allMaterialsComplete,
       canTakeExamToday,
-      nextExamAvailableAt
+      nextExamAvailableAt,
     );
   }
 
   @override
-  Future<(String title, String description, String iconPath, List<HiCodeChapter> chapters, String finalPracticeStatus, int finalPracticeQuestionCount)> getChapterListData(String materialId) async {
+  Future<HiCodeCategoryDetail> getCategoryDetailData(String categoryId) async {
+    final data = await remoteDatasource.getCategoryDetailData(categoryId);
+    return HiCodeCategoryDetailModel.fromMap(data);
+  }
+
+  @override
+  Future<(
+    String title,
+    String description,
+    String iconPath,
+    List<HiCodeChapter> chapters,
+    String finalPracticeStatus,
+    int finalPracticeQuestionCount
+  )> getChapterListData(String materialId) async {
     final data = await remoteDatasource.getChapterListData(materialId);
 
     final title = data['title'] as String? ?? 'Tanpa Judul';
     final description = data['description'] as String? ?? '';
     final iconPath = data['icon_path'] as String? ?? '';
-    final finalPracticeStatus = data['final_practice_status'] as String? ?? 'locked';
-    final finalPracticeQuestionCount = (data['final_practice_question_count'] as int?) ?? 0;
+    final finalPracticeStatus =
+        data['final_practice_status'] as String? ?? 'locked';
+    final finalPracticeQuestionCount =
+        (data['final_practice_question_count'] as num?)?.toInt() ?? 0;
 
     final chapters = (data['chapters'] as List? ?? [])
         .map((chapter) {
-          // Buat instance HiCodeChapter langsung dari map JSON
+          final chapterMap = Map<String, dynamic>.from(chapter as Map);
           return HiCodeChapter(
-            id: chapter['id'],
-            title: chapter['title'],
-            details: chapter['details'] ?? 'Info tidak tersedia',
-            isCompleted: chapter['is_completed'] ?? false,
-            isLocked: chapter['is_locked'] ?? true, // Default terkunci jika data tidak ada
+            id: chapterMap['id'] as String,
+            title: chapterMap['title'] as String,
+            details: chapterMap['details'] as String? ?? 'Info tidak tersedia',
+            isCompleted: chapterMap['is_completed'] as bool? ?? false,
+            isLocked: chapterMap['is_locked'] as bool? ?? true,
           );
         })
         .toList();
 
-    return (title, description, iconPath, chapters, finalPracticeStatus, finalPracticeQuestionCount);
+    return (
+      title,
+      description,
+      iconPath,
+      chapters,
+      finalPracticeStatus,
+      finalPracticeQuestionCount,
+    );
   }
 
-
   @override
-  Future<HiCodeChapterContent> getChapterContent(String chapterId, String userId) async {
-    // Teruskan userId ke datasource
+  Future<HiCodeChapterContent> getChapterContent(
+      String chapterId, String userId) async {
     final data = await remoteDatasource.getChapterContent(chapterId, userId);
-    // Parsing model sudah diupdate untuk handle field baru
     return HiCodeChapterContentModel.fromMap(data);
   }
 
   @override
-  Future<List<HiCodeQuestion>> getQuestions(String relatedId, String questionType) async {
+  Future<List<HiCodeQuestion>> getQuestions(
+      String relatedId, String questionType) async {
     final data = await remoteDatasource.getQuestions(relatedId, questionType);
     return data.map((q) => HiCodeQuestionModel.fromMap(q)).toList();
   }
 
   @override
-  Future<QuizResult> submitAnswers(Map<String, String> answers, {int? timeTakenSeconds}) async {
-    // Teruskan parameter waktu ke datasource
-    final data = await remoteDatasource.submitAnswers(answers, timeTakenSeconds: timeTakenSeconds);
+  Future<QuizResult> submitAnswers(
+    Map<String, String> answers, {
+    int? timeTakenSeconds,
+  }) async {
+    final data = await remoteDatasource.submitAnswers(
+      answers,
+      timeTakenSeconds: timeTakenSeconds,
+    );
     return QuizResultModel.fromMap(data);
   }
 
   @override
-  Future<void> updateScrollPosition(String chapterId, double position, bool hasReachedBottom) async {
-     // Teruskan ke datasource
-     await remoteDatasource.updateScrollPosition(chapterId, position, hasReachedBottom);
+  Future<void> updateScrollPosition(
+    String chapterId,
+    double position,
+    bool hasReachedBottom,
+  ) async {
+    await remoteDatasource.updateScrollPosition(
+      chapterId,
+      position,
+      hasReachedBottom,
+    );
   }
+
   @override
-  Future<List<LeaderboardEntry>> getLeaderboard(String filter) async { // <-- Tambahkan ini nanti
-    final data = await remoteDatasource.getLeaderboard(filter);
+  Future<List<LeaderboardEntry>> getLeaderboard(
+    String filter, {
+    String? categoryId,
+  }) async {
+    final data = await remoteDatasource.getLeaderboard(
+      filter,
+      categoryId: categoryId,
+    );
     return data.map((map) => LeaderboardEntryModel.fromMap(map)).toList();
   }
 }
