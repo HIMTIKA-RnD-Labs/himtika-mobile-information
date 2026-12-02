@@ -19,7 +19,7 @@ class HiCodeMaterialModel extends HiCodeMaterial {
   factory HiCodeMaterialModel.fromMap(Map<String, dynamic> map) {
     final title = (map['title'] as String?) ?? '';
     return HiCodeMaterialModel(
-      id: map['id'] as String,
+      id: (map['id'] as String?) ?? '',
       categoryId: map['category_id'] as String?,
       title: title,
       shortTitle: (map['short_title'] as String?) ?? title,

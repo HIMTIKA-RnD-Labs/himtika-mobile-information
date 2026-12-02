@@ -21,12 +21,13 @@ class HiCodeCategoryDetailModel extends HiCodeCategoryDetail {
     final nextExamAtString = map['next_exam_available_at'] as String?;
 
     final materials = (map['materials'] as List? ?? [])
+        .whereType<Map>()
         .map((item) =>
-            HiCodeMaterialModel.fromMap(Map<String, dynamic>.from(item as Map)))
+            HiCodeMaterialModel.fromMap(Map<String, dynamic>.from(item)))
         .toList();
 
     return HiCodeCategoryDetailModel(
-      id: map['id'] as String,
+      id: (map['id'] as String?) ?? '',
       name: name,
       shortName: (map['short_name'] as String?) ?? name,
       description: (map['description'] as String?) ?? '',

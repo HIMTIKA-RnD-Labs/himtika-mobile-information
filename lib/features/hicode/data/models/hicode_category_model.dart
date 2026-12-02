@@ -19,7 +19,7 @@ class HiCodeCategoryModel extends HiCodeCategory {
   factory HiCodeCategoryModel.fromMap(Map<String, dynamic> map) {
     final name = (map['name'] as String?) ?? '';
     return HiCodeCategoryModel(
-      id: map['id'] as String,
+      id: (map['id'] as String?) ?? '',
       name: name,
       iconUrl: (map['icon_url'] as String?) ?? '',
       shortName: (map['short_name'] as String?) ?? name,

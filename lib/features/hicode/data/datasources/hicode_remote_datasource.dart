@@ -32,7 +32,10 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
       params: {'p_user_id': user.id}, // Kirim user ID
     );
     // Hasil RPC adalah objek tunggal, bukan list, jadi langsung return
-    return data as Map<String, dynamic>;
+    if (data is! Map) {
+      throw Exception('Format data beranda HiCode tidak valid.');
+    }
+    return Map<String, dynamic>.from(data);
   }
 
   @override
@@ -48,7 +51,10 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
         'p_category_id': categoryId,
       },
     );
-    return Map<String, dynamic>.from(data as Map);
+    if (data is! Map) {
+      throw Exception('Format data detail kategori HiCode tidak valid.');
+    }
+    return Map<String, dynamic>.from(data);
   }
 
   @override
@@ -136,6 +142,12 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
       params['p_category_id'] = categoryId;
     }
     final data = await client.rpc('get_leaderboard', params: params);
-    return List<Map<String, dynamic>>.from(data ?? []);
+    if (data is! List) {
+      return [];
+    }
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 }

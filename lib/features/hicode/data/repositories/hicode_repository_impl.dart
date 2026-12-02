@@ -26,13 +26,15 @@ class HiCodeRepositoryImpl implements HiCodeRepository {
     final data = await remoteDatasource.getMainScreenData();
 
     final categories = (data['categories'] as List? ?? [])
-        .map((category) => HiCodeCategoryModel.fromMap(
-            Map<String, dynamic>.from(category as Map)))
+        .whereType<Map>()
+        .map((category) =>
+            HiCodeCategoryModel.fromMap(Map<String, dynamic>.from(category)))
         .toList();
 
     final materials = (data['materials'] as List? ?? [])
-        .map((material) => HiCodeMaterialModel.fromMap(
-            Map<String, dynamic>.from(material as Map)))
+        .whereType<Map>()
+        .map((material) =>
+            HiCodeMaterialModel.fromMap(Map<String, dynamic>.from(material)))
         .toList();
 
     final allMaterialsComplete =
