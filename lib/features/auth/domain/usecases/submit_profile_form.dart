@@ -81,8 +81,15 @@ class SubmitProfileForm {
     if (normalizedPhone == null) {
       throw Exception('Nomor telepon harus 10–15 digit dan dimulai dengan 0.');
     }
-    if (p.isFromUnsika && (p.kelas == null || p.kelas!.trim().isEmpty)) {
-      throw Exception('Silakan pilih Kelas Anda.');
+    if (p.isFromUnsika) {
+      const allowedKelas = ['A', 'B', 'C', 'D', 'E', 'F'];
+      final trimmedKelas = p.kelas?.trim() ?? '';
+      if (trimmedKelas.isEmpty) {
+        throw Exception('Silakan pilih Kelas Anda.');
+      }
+      if (!allowedKelas.contains(trimmedKelas)) {
+        throw Exception('Kelas tidak valid. Silakan pilih kelas A sampai F.');
+      }
     }
   }
 

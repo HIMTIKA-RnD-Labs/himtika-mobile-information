@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:himtika_mobile_information/features/auth/presentation/pages/login.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PasswordChangedPage extends StatelessWidget {
   const PasswordChangedPage({super.key});
@@ -48,7 +49,12 @@ class PasswordChangedPage extends StatelessWidget {
 
               // Tombol kembali ke login
               ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
+                  // Tutup sesi sementara dari proses recovery agar user login ulang memakai password baru
+                  try {
+                    await Supabase.instance.client.auth.signOut();
+                  } catch (_) {}
+                  if (!context.mounted) return;
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (context) => const LoginPage()),

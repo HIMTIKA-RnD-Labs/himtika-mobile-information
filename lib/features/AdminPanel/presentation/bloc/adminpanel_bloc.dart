@@ -15,6 +15,7 @@ class AdminPanelBloc extends Bloc<AdminPanelEvent, AdminPanelState> {
         _getMyRoles = getMyRoles, // <-- TAMBAHKAN
         super(AdminPanelInitial()) {
     on<LoadAdminPanel>(_onLoadAdminPanel);
+    on<ResetAdminPanel>((event, emit) => emit(AdminPanelInitial()));
   }
 
   Future<void> _onLoadAdminPanel(

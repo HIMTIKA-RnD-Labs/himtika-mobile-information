@@ -1,3 +1,4 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../core/helpers/supabase_auth_helper.dart'; // Import helper
 import '../../../../core/helpers/supabase_table_helper.dart'; // Import helper
@@ -46,17 +47,28 @@ class AuthRemoteDataSource {
 
   // sign in with Google (redirect flow)
   Future<void> signInWithGoogle() async {
-    // Gunakan auth helper
+    // Gunakan auth helper dengan PKCE flow
     await SupabaseAuthHelper.auth.signInWithOAuth(
       supabase.OAuthProvider.google,
-      // FIX: Tambahkan redirectTo secara eksplisit
       redirectTo: 'io.supabase.flutter://login-callback',
+      authFlowType: supabase.AuthFlowType.pkce,
     );
   }
 
   /// sign out
   Future<void> signOut() async {
-    // Gunakan auth helper
+    // Lepas FCM token akun ini dari perangkat sebelum sesi diputus
+    try {
+      final authUser = SupabaseAuthHelper.auth.currentUser;
+      if (authUser != null) {
+        await SupabaseTableHelper.table('users')
+            .update({'fcm_token': null})
+            .eq('auth_id', authUser.id);
+      }
+    } catch (_) {}
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (_) {}
     await SupabaseAuthHelper.auth.signOut();
   }
 
@@ -96,6 +108,10 @@ class AuthRemoteDataSource {
     await SupabaseAuthHelper.auth.updateUser(
       supabase.UserAttributes(password: newPassword),
     );
+    // Cabut sesi aktif lain di perangkat lain setelah password diganti
+    try {
+      await SupabaseAuthHelper.auth.signOut(scope: supabase.SignOutScope.others);
+    } catch (_) {}
   }
 
   Future<void> updateFcmToken(String token) async {

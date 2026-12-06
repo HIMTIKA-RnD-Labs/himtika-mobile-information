@@ -17,10 +17,8 @@ class _DashboardState extends State<Dashboard> {
   @override
   void initState() {
     super.initState();
-    // Memastikan data dimuat saat halaman pertama kali dibuka
-    if (context.read<AdminPanelBloc>().state is! AdminPanelLoaded) {
-      context.read<AdminPanelBloc>().add(LoadAdminPanel());
-    }
+    // Memastikan data dan role selalu dimuat ulang sesuai sesi aktif
+    context.read<AdminPanelBloc>().add(LoadAdminPanel());
   }
 
   @override
