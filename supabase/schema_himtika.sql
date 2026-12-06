@@ -48,6 +48,27 @@ ALTER TABLE public.himtika_about ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.himtika_divisi ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.himtika_pengurus ENABLE ROW LEVEL SECURITY;
 
+-- Fungsi helper otorisasi pengurus/admin berbasis auth.uid()
+CREATE OR REPLACE FUNCTION public.is_pengurus()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.user_roles ur
+    JOIN public.users u ON u.id = ur.user_id
+    JOIN public.roles r ON r.id = ur.role_id
+    WHERE u.auth_id = auth.uid()
+      AND r.group_name = 'Pengurus'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_pengurus() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_pengurus() TO authenticated;
+
 -- Hapus policy lama jika ada agar tidak error "already exists"
 DROP POLICY IF EXISTS "Public Read Kabinet" ON public.himtika_kabinet;
 DROP POLICY IF EXISTS "Public Read About" ON public.himtika_about;
@@ -64,10 +85,14 @@ CREATE POLICY "Public Read About" ON public.himtika_about FOR SELECT USING (true
 CREATE POLICY "Public Read Divisi" ON public.himtika_divisi FOR SELECT USING (true);
 CREATE POLICY "Public Read Pengurus" ON public.himtika_pengurus FOR SELECT USING (true);
 
-CREATE POLICY "Admin All Access Kabinet" ON public.himtika_kabinet FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin All Access About" ON public.himtika_about FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin All Access Divisi" ON public.himtika_divisi FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin All Access Pengurus" ON public.himtika_pengurus FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Admin All Access Kabinet" ON public.himtika_kabinet
+FOR ALL TO authenticated USING (public.is_pengurus()) WITH CHECK (public.is_pengurus());
+CREATE POLICY "Admin All Access About" ON public.himtika_about
+FOR ALL TO authenticated USING (public.is_pengurus()) WITH CHECK (public.is_pengurus());
+CREATE POLICY "Admin All Access Divisi" ON public.himtika_divisi
+FOR ALL TO authenticated USING (public.is_pengurus()) WITH CHECK (public.is_pengurus());
+CREATE POLICY "Admin All Access Pengurus" ON public.himtika_pengurus
+FOR ALL TO authenticated USING (public.is_pengurus()) WITH CHECK (public.is_pengurus());
 
 -- Insert default data hanya jika tabel masih kosong (cegah duplikasi)
 INSERT INTO public.himtika_kabinet (nama_kabinet, tagline, deskripsi, periode, is_active)
@@ -99,9 +124,12 @@ SELECT name, urutan FROM (VALUES
 WHERE NOT EXISTS (SELECT 1 FROM public.himtika_divisi);
 
 -- ==================== STORAGE BUCKET ====================
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('himtika-assets', 'himtika-assets', true)
-ON CONFLICT (id) DO UPDATE SET public = true;
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('himtika-assets', 'himtika-assets', true, 5242880, ARRAY['image/png', 'image/jpeg', 'image/webp'])
+ON CONFLICT (id) DO UPDATE SET
+    public = true,
+    file_size_limit = 5242880,
+    allowed_mime_types = ARRAY['image/png', 'image/jpeg', 'image/webp'];
 
 DROP POLICY IF EXISTS "Public Read Himtika Assets" ON storage.objects;
 DROP POLICY IF EXISTS "Admin Upload Himtika Assets" ON storage.objects;
@@ -112,10 +140,11 @@ CREATE POLICY "Public Read Himtika Assets" ON storage.objects
 FOR SELECT USING (bucket_id = 'himtika-assets');
 
 CREATE POLICY "Admin Upload Himtika Assets" ON storage.objects 
-FOR INSERT WITH CHECK (bucket_id = 'himtika-assets' AND auth.role() = 'authenticated');
+FOR INSERT TO authenticated WITH CHECK (bucket_id = 'himtika-assets' AND public.is_pengurus());
 
 CREATE POLICY "Admin Update Himtika Assets" ON storage.objects 
-FOR UPDATE USING (bucket_id = 'himtika-assets' AND auth.role() = 'authenticated');
+FOR UPDATE TO authenticated USING (bucket_id = 'himtika-assets' AND public.is_pengurus())
+WITH CHECK (bucket_id = 'himtika-assets' AND public.is_pengurus());
 
 CREATE POLICY "Admin Delete Himtika Assets" ON storage.objects 
-FOR DELETE USING (bucket_id = 'himtika-assets' AND auth.role() = 'authenticated');
+FOR DELETE TO authenticated USING (bucket_id = 'himtika-assets' AND public.is_pengurus());

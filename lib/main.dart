@@ -6,7 +6,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:app_links/app_links.dart';
 import 'core/supabase_config.dart';
@@ -14,6 +13,7 @@ import 'package:himtika_mobile_information/core/blocs/connectivity_bloc.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'features/auth/application/auth_controller.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/adminpanel_bloc.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/adminpanel_event.dart';
 import 'package:himtika_mobile_information/features/auth/presentation/blocs/login/login_bloc.dart';
 import 'package:himtika_mobile_information/features/auth/presentation/pages/splash.dart';
 import 'package:himtika_mobile_information/features/auth/presentation/pages/onboarding.dart';
@@ -79,10 +79,12 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   late AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
+  late final AdminPanelBloc _adminPanelBloc;
 
   @override
   void initState() {
     super.initState();
+    _adminPanelBloc = sl<AdminPanelBloc>();
     _setupAuthListener();
     _initDeepLinks();
   }
@@ -90,6 +92,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    _adminPanelBloc.close();
     super.dispose();
   }
 
@@ -97,7 +100,7 @@ class _MyAppState extends State<MyApp> {
     _appLinks = AppLinks();
 
     _linkSubscription = _appLinks.uriLinkStream.listen((uri) {
-      debugPrint('Menerima link saat aplikasi berjalan: $uri');
+      debugPrint('Menerima deep link: ${uri.scheme}://${uri.host}${uri.path}');
       _handleInvitationLink(uri);
     });
 
@@ -110,20 +113,37 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _handleInvitationLink(Uri uri) {
-    if ((uri.scheme == 'https' && uri.host == 'himtika.cs.unsika.ac.id' && uri.path == '/join-workspace') ||
-        (uri.scheme == 'himfo' && uri.host == 'join-workspace')) {
-      final token = uri.queryParameters['token'];
-      if (token != null) {
-        final context = navigatorKey.currentContext;
-        if (context != null) {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => InvitationHandlerPage(token: token),
-            ),
-          );
-        }
-      }
+    final isHttpsInvite = uri.scheme == 'https' &&
+        uri.host == 'himtika.cs.unsika.ac.id' &&
+        uri.path == '/join-workspace';
+    final isCustomInvite = uri.scheme == 'himfo' &&
+        uri.host == 'join-workspace' &&
+        (uri.path.isEmpty || uri.path == '/');
+
+    if (!isHttpsInvite && !isCustomInvite) return;
+
+    final tokens = uri.queryParametersAll['token'];
+    if (tokens == null || tokens.length != 1) return;
+    final token = tokens.first.trim();
+    if (token.isEmpty || token.length > 256) return;
+
+    final context = navigatorKey.currentContext;
+    if (context == null) return;
+
+    if (Supabase.instance.client.auth.currentSession == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan login terlebih dahulu untuk membuka undangan workspace.'),
+        ),
+      );
+      return;
     }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InvitationHandlerPage(token: token),
+      ),
+    );
   }
 
   void _setupAuthListener() {
@@ -138,7 +158,8 @@ class _MyAppState extends State<MyApp> {
         });
       }
       else if (event == AuthChangeEvent.signedOut) {
-         debugPrint('Auth event: signedOut. Navigating to Onboarding.');
+         debugPrint('Auth event: signedOut. Resetting AdminPanelBloc and navigating to Onboarding.');
+         _adminPanelBloc.add(ResetAdminPanel());
          navigatorKey.currentState?.pushAndRemoveUntil(
            MaterialPageRoute(builder: (context) => const Onboarding()),
            (route) => false,
@@ -151,7 +172,7 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => sl<AdminPanelBloc>()),
+        BlocProvider<AdminPanelBloc>.value(value: _adminPanelBloc),
         BlocProvider(create: (_) => sl<LoginBloc>()),
         BlocProvider<ConnectivityBloc>(
           create: (_) => sl<ConnectivityBloc>()..add(StartListening()),

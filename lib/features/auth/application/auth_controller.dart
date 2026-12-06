@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/injection_container.dart';
 import '../../../main.dart'; // Import main.dart untuk mengakses navigatorKey
 import '../domain/usecases/check_user_profile_completeness.dart';
+import '../domain/usecases/sign_in_with_google.dart';
+import '../domain/usecases/sign_out.dart';
 import '../presentation/pages/form.dart';
 import '../domain/usecases/update_fcm_token.dart';
 
@@ -11,9 +13,11 @@ class AuthController {
   final _supabase = Supabase.instance.client;
   final CheckUserProfileCompleteness _checkUserProfileCompleteness = sl();
   final UpdateFcmToken _updateFcmToken = sl();
+  final SignInWithGoogle _signInWithGoogle = sl();
+  final SignOut _signOut = sl();
 
   Future<void> signInWithGoogle() async {
-    await _supabase.auth.signInWithOAuth(OAuthProvider.google);
+    await _signInWithGoogle();
   }
 
   Future<void> checkAuthAndNavigate() async {
@@ -57,7 +61,7 @@ class AuthController {
 
   Future<void> signOut() async {
     try {
-      await _supabase.auth.signOut();
+      await _signOut();
       // Navigasi akan ditangani oleh listener onAuthStateChange di main.dart
     } catch (e) {
       // Handle error jika sign out gagal

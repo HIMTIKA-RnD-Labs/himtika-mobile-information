@@ -8,3 +8,5 @@ abstract class AdminPanelEvent extends Equatable {
 }
 
 class LoadAdminPanel extends AdminPanelEvent {}
+
+class ResetAdminPanel extends AdminPanelEvent {}
