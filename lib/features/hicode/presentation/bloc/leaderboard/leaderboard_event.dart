@@ -3,16 +3,28 @@ part of 'leaderboard_bloc.dart';
 abstract class LeaderboardEvent extends Equatable {
   const LeaderboardEvent();
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
-// Event untuk mengambil data awal
-class FetchLeaderboard extends LeaderboardEvent {}
+// Event untuk mengambil data awal (opsional scoped per bidang)
+class FetchLeaderboard extends LeaderboardEvent {
+  final String? categoryId;
 
-class RefreshLeaderboard extends LeaderboardEvent {}
+  const FetchLeaderboard({this.categoryId});
+
+  @override
+  List<Object?> get props => [categoryId];
+}
+
+class RefreshLeaderboard extends LeaderboardEvent {
+  const RefreshLeaderboard();
+}
 
 // Event saat filter diubah (All Time / Weekly)
 class FilterChanged extends LeaderboardEvent {
   final LeaderboardFilter filter;
   const FilterChanged({required this.filter});
+
+  @override
+  List<Object?> get props => [filter];
 }

@@ -1,38 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-// Sesuaikan path import dengan proyek Anda
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/overall_exam/overall_exam_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/quiz_screen.dart';
+import 'package:himtika_mobile_information/features/hicode/presentation/utils/hicode_ui_helpers.dart';
 
 class OverallExamScreen extends StatelessWidget {
   final String userName;
-
+  final String? categoryId;
+  final String? categoryName;
+  final List<String> materialTitles;
+  final int examQuestionCount;
 
   const OverallExamScreen({
     super.key,
     required this.userName,
+    this.categoryId,
+    this.categoryName,
+    this.materialTitles = const [],
+    this.examQuestionCount = 30,
   });
+
+  int get _displayQuestionCount =>
+      (examQuestionCount > 0 && examQuestionCount < 30)
+          ? examQuestionCount
+          : 30;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => OverallExamBloc()..add(FetchDetails()),
+      create: (context) => OverallExamBloc()
+        ..add(FetchDetails(categoryName: categoryName)),
       child: Scaffold(
         backgroundColor: const Color(0xFFF5F5F5),
         body: SafeArea(
           top: false,
           child: BlocBuilder<OverallExamBloc, OverallExamState>(
             builder: (context, state) {
-              if (state.status == OverallExamStatus.loading || state.title == null) {
+              if (state.status == OverallExamStatus.loading ||
+                  state.title == null) {
                 return const Center(child: CircularProgressIndicator());
               }
 
+              final String scopeText = materialTitles.isNotEmpty
+                  ? 'Ujian ini mencakup seluruh materi bidang ${categoryName ?? 'ini'}: ${materialTitles.join(', ')}.'
+                  : 'Ujian ini mencakup seluruh materi pada bidang ${categoryName ?? 'HiCode'}.';
+
               return Column(
                 children: [
-                  // --- BAGIAN HEADER BIRU (YANG DIBUAT KONSISTEN) ---
                   _buildBlueHeader(context, state),
-
-                  // --- BAGIAN KONTEN PUTIH ---
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(24, 24, 24, 80),
@@ -41,15 +56,31 @@ class OverallExamScreen extends StatelessWidget {
                         children: [
                           _buildSectionTitle('Tentang Ujian Ini:'),
                           const SizedBox(height: 16),
-                          _buildInfoRow(Icons.timer_outlined, 'Waktu pengerjaan 30 menit'),
-                          _buildInfoRow(Icons.article_outlined, '30 Soal Pilihan Ganda'),
-                          _buildInfoRow(Icons.workspace_premium_outlined, 'Minimal 15 jawaban benar untuk lulus'),
+                          _buildInfoRow(
+                            Icons.timer_outlined,
+                            'Waktu pengerjaan 30 menit',
+                          ),
+                          _buildInfoRow(
+                            Icons.article_outlined,
+                            '$_displayQuestionCount Soal Pilihan Ganda',
+                          ),
+                          _buildInfoRow(
+                            Icons.workspace_premium_outlined,
+                            'Minimal 15 jawaban benar untuk lulus',
+                          ),
                           const SizedBox(height: 24),
                           _buildSectionTitle('Petunjuk:'),
                           const SizedBox(height: 16),
-                          _buildBulletPoint('Ujian ini mencakup semua materi: HTML, CSS, JavaScript, dan C++.'),
-                          _buildBulletPoint('Pastikan koneksi internet stabil selama mengerjakan.'),
-                          _buildBulletPoint('Dilarang membuka tab atau aplikasi lain selama ujian berlangsung.'),
+                          _buildBulletPoint(scopeText),
+                          _buildBulletPoint(
+                            'Ujian akhir bidang ini dapat diambil kembali setelah periode cooldown mingguan.',
+                          ),
+                          _buildBulletPoint(
+                            'Pastikan koneksi internet stabil selama mengerjakan.',
+                          ),
+                          _buildBulletPoint(
+                            'Dilarang membuka tab atau aplikasi lain selama ujian berlangsung.',
+                          ),
                         ],
                       ),
                     ),
@@ -64,20 +95,17 @@ class OverallExamScreen extends StatelessWidget {
     );
   }
 
-  // --- WIDGET-WIDGET PEMBANTU ---
-
-  // Perbaiki method ini agar sama dengan final_practice_detail.dart
   Widget _buildBlueHeader(BuildContext context, OverallExamState state) {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Colors.blue,
+        color: Color(0xFF0175C8),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(30),
           bottomRight: Radius.circular(30),
         ),
         image: DecorationImage(
-          image: AssetImage('src/features/hicode/images/pattern_card.png'), // Sesuaikan path
+          image: AssetImage('src/features/hicode/images/pattern_card.png'),
           fit: BoxFit.cover,
           opacity: 1.0,
         ),
@@ -92,24 +120,28 @@ class OverallExamScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Text(
                   state.title!,
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold),
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: MediaQuery.of(context).size.width * 0.85,
                   child: Text(
                     state.description!,
                     style: const TextStyle(
-                        color: Colors.white, fontSize: 14, height: 1.5),
+                      color: Colors.white,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -125,20 +157,25 @@ class OverallExamScreen extends StatelessWidget {
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: Image.asset('src/features/hicode/materi/kembali.png', // Sesuaikan path
-                width: 32, height: 32, color: Colors.white),
+            icon: Image.asset(
+              'src/features/hicode/materi/kembali.png',
+              width: 32,
+              height: 32,
+              color: Colors.white,
+            ),
           ),
           const Expanded(
             child: Text(
-              'Ujian Akhir', // Judul disesuaikan
+              'Ujian Akhir',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white),
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
             ),
           ),
-          const SizedBox(width: 48), // Placeholder
+          const SizedBox(width: 48),
         ],
       ),
     );
@@ -154,33 +191,50 @@ class OverallExamScreen extends StatelessWidget {
   Widget _buildInfoRow(IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(children: [
-        Icon(icon, color: Colors.blue, size: 24),
-        const SizedBox(width: 16),
-        Expanded(
-            child: Text(text,
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade700))),
-      ]),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.blue, size: 24),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildBulletPoint(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 6.0, right: 12.0),
-          child: Text('•',
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 6.0, right: 12.0),
+            child: Text(
+              '•',
               style: TextStyle(
-                  color: Colors.grey.shade700,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold)),
-        ),
-        Expanded(
-            child: Text(text,
-                style: TextStyle(
-                    fontSize: 14, color: Colors.grey.shade700, height: 1.5))),
-      ]),
+                color: Colors.grey.shade700,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade700,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -191,11 +245,15 @@ class OverallExamScreen extends StatelessWidget {
         onPressed: () async {
           final bool? shouldStart = await _showStartConfirmationDialog(context);
           if (shouldStart == true && context.mounted) {
+            final targetQuizId = (categoryId != null && categoryId!.isNotEmpty)
+                ? buildOverallExamQuizId(categoryId!)
+                : kLegacyOverallExamUuid;
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => QuizScreen(
-                  quizId: '00000000-0000-0000-0000-000000000000',
-                  userName: userName, // <-- 3. TERUSKAN USERNAME KE QUIZSCREEN
+                  quizId: targetQuizId,
+                  chapterTitle: categoryName,
+                  userName: userName,
                 ),
               ),
             );
@@ -203,10 +261,11 @@ class OverallExamScreen extends StatelessWidget {
         },
         style: ElevatedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          backgroundColor: Colors.blue,
+          backgroundColor: const Color(0xFF0175C8),
           foregroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
         ),
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -224,6 +283,9 @@ class OverallExamScreen extends StatelessWidget {
   }
 
   Future<bool?> _showStartConfirmationDialog(BuildContext context) {
+    final trackLabel = (categoryName != null && categoryName!.isNotEmpty)
+        ? 'bidang $categoryName'
+        : 'semua materi';
     return showDialog<bool>(
       context: context,
       builder: (context) {
@@ -231,7 +293,7 @@ class OverallExamScreen extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20.0),
           ),
-          backgroundColor: const Color(0xFFF5F9FF), // Warna background dialog
+          backgroundColor: const Color(0xFFF5F9FF),
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -245,25 +307,24 @@ class OverallExamScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Ujian berdurasi 30 menit dengan 30 soal dari semua materi. Waktu langsung berjalan saat kamu mulai.',
+                Text(
+                  'Ujian berdurasi 30 menit dengan $_displayQuestionCount soal dari $trackLabel. Waktu langsung berjalan saat kamu mulai.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
+                  style: const TextStyle(
+                    fontSize: 15,
                     color: Colors.black54,
                   ),
                 ),
                 const SizedBox(height: 24),
-                // Tombol Mulai Kerjakan
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      Navigator.of(context).pop(true); // Ya, mulai
+                      Navigator.of(context).pop(true);
                     },
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      backgroundColor: Colors.blue,
+                      backgroundColor: const Color(0xFF0175C8),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
@@ -273,12 +334,11 @@ class OverallExamScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Tombol Kembali
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      Navigator.of(context).pop(false); // Batal
+                      Navigator.of(context).pop(false);
                     },
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),

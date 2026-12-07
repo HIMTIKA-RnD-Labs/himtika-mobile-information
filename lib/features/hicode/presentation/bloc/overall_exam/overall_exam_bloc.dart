@@ -11,11 +11,15 @@ class OverallExamBloc extends Bloc<OverallExamEvent, OverallExamState> {
 
   void _onFetchDetails(FetchDetails event, Emitter<OverallExamState> emit) {
     emit(state.copyWith(status: OverallExamStatus.loading));
+    final categoryName = event.categoryName?.trim();
+    final hasCategory = categoryName != null && categoryName.isNotEmpty;
+
     emit(state.copyWith(
       status: OverallExamStatus.success,
-      title: 'Ujian Akhir HiCode',
-      description:
-          'Selamat! Kamu telah menyelesaikan semua materi. Ujian akhir ini akan menguji pemahamanmu secara menyeluruh.',
+      title: hasCategory ? 'Ujian Akhir $categoryName' : 'Ujian Akhir HiCode',
+      description: hasCategory
+          ? 'Selamat! Kamu telah menyelesaikan semua materi di bidang $categoryName. Ujian akhir ini akan menguji pemahamanmu secara menyeluruh.'
+          : 'Selamat! Kamu telah menyelesaikan semua materi. Ujian akhir ini akan menguji pemahamanmu secara menyeluruh.',
     ));
   }
 }

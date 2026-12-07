@@ -6,6 +6,7 @@ import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/quiz/quiz_bloc.dart';
 
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/score_screen.dart';
+import 'package:himtika_mobile_information/features/hicode/presentation/utils/hicode_ui_helpers.dart';
 import 'package:himtika_mobile_information/core/theme/app_colors.dart';
 import 'package:himtika_mobile_information/core/helpers/image_optimizer.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -127,14 +128,14 @@ class QuizScreen extends StatelessWidget {
                   // Tambahkan pengecekan status success
                   return Center(
                       child: Text(
-                          'Soal untuk ${state.quizId.startsWith('FINAL_') ? 'latihan final' : state.quizId == '00000000-0000-0000-0000-000000000000' ? 'ujian akhir' : 'kuis'} ini belum tersedia.'));
+                          'Soal untuk ${state.quizId.startsWith('FINAL_') ? 'latihan final' : isOverallExamQuizId(state.quizId) ? 'ujian akhir' : 'kuis'} ini belum tersedia.'));
                 }
 
                 // Gabungkan kondisi untuk _QuizView dan _FinalExamView
                 if (state.status == QuizStatus.success ||
                     state.status == QuizStatus.submitting) {
-                  // Tampilkan _FinalExamView jika quizId adalah UUID Ujian Akhir
-                  if (state.quizId == '00000000-0000-0000-0000-000000000000') {
+                  // Tampilkan _FinalExamView jika quizId adalah Ujian Akhir
+                  if (isOverallExamQuizId(state.quizId)) {
                     return _FinalExamView(state: state);
                   } else {
                     // Selain itu, tampilkan _QuizView (untuk Kuis Chapter & Latihan Final)
@@ -227,7 +228,7 @@ class QuizScreen extends StatelessWidget {
           ),
         ];
       }
-    } else if (quizId == '00000000-0000-0000-0000-000000000000') {
+    } else if (isOverallExamQuizId(quizId)) {
       // Ujian Akhir
       isPassed = correctAnswers >= 15;
       title = 'Ujian Akhir Selesai!';
@@ -249,12 +250,13 @@ class QuizScreen extends StatelessWidget {
               // Ganti halaman QuizScreen
               MaterialPageRoute(
                 builder: (_) => ScoreScreen(
-                  // 2. PERBARUI CONSTRUCTOR
                   score: result.score,
                   correctAnswers: correctAnswers,
                   totalQuestions: totalQuestions,
                   timeTaken: state.timeTaken ?? Duration.zero,
-                  userName: userName, // <-- 3. PASS USERNAME
+                  userName: userName,
+                  categoryId: extractOverallExamCategoryId(quizId),
+                  categoryName: displayTitle,
                 ),
               ),
             );
@@ -512,14 +514,16 @@ class _QuizView extends StatelessWidget {
     String title = 'Kuis'; // Default
     // Gunakan chapterTitle jika tersedia dan BUKAN Final/Overall
     if (chapterTitle != null &&
-        quizId != '00000000-0000-0000-0000-000000000000' &&
+        !isOverallExamQuizId(quizId) &&
         !quizId.startsWith('FINAL_')) {
       title = 'Kuis: $chapterTitle';
       // Gunakan chapterTitle jika tersedia dan INI Final (karena kita set judulnya di final_practice_detail)
     } else if (chapterTitle != null && quizId.startsWith('FINAL_')) {
       title = chapterTitle; // Langsung gunakan judul dari parameter
-    } else if (quizId == '00000000-0000-0000-0000-000000000000') {
-      title = 'Ujian Akhir HiCode';
+    } else if (isOverallExamQuizId(quizId)) {
+      title = (chapterTitle != null && chapterTitle.isNotEmpty)
+          ? 'Ujian Akhir $chapterTitle'
+          : 'Ujian Akhir HiCode';
     }
 
     return Container(
@@ -575,8 +579,7 @@ class _QuizView extends StatelessWidget {
       subtitle =
           'Anda sedang mengerjakan Latihan Soal Final. Keluar sekarang akan mengulang seluruh soal. Yakin ingin keluar?';
       primaryButtonText = 'Keluar Latihan';
-    } else if (quizId == '00000000-0000-0000-0000-000000000000') {
-      // <-- Perbaiki ID Ujian Akhir
+    } else if (isOverallExamQuizId(quizId)) {
       // Kondisi untuk Ujian Akhir keseluruhan
       subtitle =
           'Anda sedang mengerjakan Ujian Akhir. Keluar sekarang akan mengulang seluruh soal-soal. Yakin ingin keluar?';

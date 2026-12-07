@@ -12,3 +12,10 @@ class FetchDetailData extends MaterialDetailEvent {
   @override
   List<Object> get props => [materialId];
 }
+
+class SearchChaptersChanged extends MaterialDetailEvent {
+  final String query;
+  const SearchChaptersChanged({required this.query});
+  @override
+  List<Object> get props => [query];
+}

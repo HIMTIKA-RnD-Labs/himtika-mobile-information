@@ -5,6 +5,7 @@ import '../../../domain/entities/hicode_question.dart';
 import '../../../domain/entities/quiz_result.dart';
 import '../../../domain/usecases/get_questions.dart';
 import '../../../domain/usecases/submit_quiz_answers.dart';
+import '../../utils/hicode_ui_helpers.dart';
 
 part 'quiz_event.dart';
 part 'quiz_state.dart';
@@ -38,9 +39,13 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
         if (relatedId.length != 36) { // Panjang UUID
            throw Exception('Format quizId untuk Latihan Final tidak valid.');
         }
-      } else if (event.quizId == '00000000-0000-0000-0000-000000000000') { // Gunakan UUID placeholder
+      } else if (isOverallExamQuizId(event.quizId)) {
         questionType = 'OVERALL_EXAM';
-        relatedId = event.quizId; // Gunakan UUID placeholder sebagai relatedId
+        relatedId = extractOverallExamCategoryId(event.quizId) ??
+            kLegacyOverallExamUuid;
+        if (relatedId.length != 36) {
+          throw Exception('Format quizId untuk Ujian Akhir tidak valid.');
+        }
       } else {
         // Asumsi ini adalah UUID chapter untuk tipe QUIZ
         questionType = 'QUIZ';
@@ -129,9 +134,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
         final timeTakenDuration = state.quizStartTime != null ? endTime.difference(state.quizStartTime!) : Duration.zero;
         int? timeTakenSeconds;
 
-        // PASTIKAN UUID UJIAN AKHIR BENAR DAN KONSISTEN
-        const String overallExamId = '00000000-0000-0000-0000-000000000000'; // Definisikan di satu tempat
-        if (state.quizId == overallExamId) {
+        if (isOverallExamQuizId(state.quizId)) {
             timeTakenSeconds = timeTakenDuration.inSeconds <= 0 ? 1 : timeTakenDuration.inSeconds;
         }
 

@@ -10,19 +10,35 @@ part 'chapter_detail_state.dart';
 class MaterialDetailBloc
     extends Bloc<MaterialDetailEvent, MaterialDetailState> {
   final GetChapterListData _getChapterListData;
+  int _requestToken = 0;
 
   MaterialDetailBloc({required GetChapterListData getChapterListData})
       : _getChapterListData = getChapterListData,
         super(const MaterialDetailState()) {
     on<FetchDetailData>(_onFetchDetailData);
+    on<SearchChaptersChanged>(_onSearchChaptersChanged);
+  }
+
+  void _onSearchChaptersChanged(
+    SearchChaptersChanged event,
+    Emitter<MaterialDetailState> emit,
+  ) {
+    emit(state.copyWith(searchQuery: event.query));
   }
 
   Future<void> _onFetchDetailData(
       FetchDetailData event, Emitter<MaterialDetailState> emit) async {
-    emit(state.copyWith(status: MaterialDetailStatus.loading));
+    final requestToken = ++_requestToken;
+    emit(state.copyWith(
+      status: state.chapters.isEmpty
+          ? MaterialDetailStatus.loading
+          : MaterialDetailStatus.success,
+    ));
     try {
       final (title, description, iconPath, chapters, finalPracticeStatus,
           questionCount) = await _getChapterListData(event.materialId);
+      if (requestToken != _requestToken || isClosed) return;
+
       emit(state.copyWith(
         status: MaterialDetailStatus.success,
         title: title,
@@ -32,17 +48,16 @@ class MaterialDetailBloc
         finalPracticeStatus: finalPracticeStatus,
         finalPracticeQuestionCount: questionCount,
       ));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (requestToken != _requestToken || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = "Gagal memuat detail materi.";
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
       }
       emit(state.copyWith(
         status: MaterialDetailStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
       ));
     }
   }

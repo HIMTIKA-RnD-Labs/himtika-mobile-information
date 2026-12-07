@@ -16,6 +16,8 @@ class ScoreScreen extends StatefulWidget {
   final Duration timeTaken;
   final int correctAnswers;
   final String userName;
+  final String? categoryId;
+  final String? categoryName;
 
   const ScoreScreen({
     super.key,
@@ -24,6 +26,8 @@ class ScoreScreen extends StatefulWidget {
     required this.timeTaken,
     required this.correctAnswers,
     required this.userName,
+    this.categoryId,
+    this.categoryName,
   });
 
   @override
@@ -32,19 +36,26 @@ class ScoreScreen extends StatefulWidget {
 
 class _ScoreScreenState extends State<ScoreScreen> {
   bool _isLoading = true;
+  Timer? _loadingTimer;
   final ScreenshotController _screenshotController = ScreenshotController();
 
   @override
   void initState() {
     super.initState();
     // Simulasi jeda untuk menghitung skor (misalnya 2 detik)
-    Timer(const Duration(seconds: 2), () {
+    _loadingTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _loadingTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _onSharePressed() async {
@@ -85,10 +96,14 @@ class _ScoreScreenState extends State<ScoreScreen> {
       if (mounted) Navigator.of(context).pop();
 
       // 5. Bagikan file
+      final examLabel =
+          (widget.categoryName != null && widget.categoryName!.isNotEmpty)
+              ? 'Ujian Akhir ${widget.categoryName} HiCode'
+              : 'Ujian Akhir HiCode';
       await Share.shareXFiles(
         [XFile(imagePath)],
         text:
-            'Saya baru saja menyelesaikan Ujian Akhir HiCode dengan skor ${widget.score} poin! Yuk, coba juga!',
+            'Saya baru saja menyelesaikan $examLabel dengan skor ${widget.score} poin! Yuk, coba juga!',
       );
     } catch (e) {
       // Tutup dialog loading
@@ -219,7 +234,11 @@ class _ScoreScreenState extends State<ScoreScreen> {
                     // Navigasi ke halaman Leaderboard
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                          builder: (_) => const LeaderboardScreen()),
+                        builder: (_) => LeaderboardScreen(
+                          categoryId: widget.categoryId,
+                          categoryName: widget.categoryName,
+                        ),
+                      ),
                     );
                   },
                   icon: Image.asset(
@@ -243,14 +262,16 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 color: Colors.white, fontSize: 80, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.star, color: Colors.yellow, size: 16),
-              SizedBox(width: 8),
+              const Icon(Icons.star, color: Colors.yellow, size: 16),
+              const SizedBox(width: 8),
               Text(
-                'Hasil terbaikmu dari Ujian Akhir',
-                style: TextStyle(color: Colors.white),
+                (widget.categoryName != null && widget.categoryName!.isNotEmpty)
+                    ? 'Hasil Ujian Akhir ${widget.categoryName}'
+                    : 'Hasil terbaikmu dari Ujian Akhir',
+                style: const TextStyle(color: Colors.white),
               ),
             ],
           ),

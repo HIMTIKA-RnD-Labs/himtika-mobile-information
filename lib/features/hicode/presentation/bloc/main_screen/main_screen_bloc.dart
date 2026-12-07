@@ -17,6 +17,7 @@ class HicodeBloc extends Bloc<HicodeEvent, HicodeState> {
   final ConnectivityBloc _connectivityBloc;
   StreamSubscription? _connectivitySubscription;
   bool _wasOffline = false; // Lacak status sebelumnya
+  int _requestToken = 0;
 
   HicodeBloc({
     required GetMainScreenData getMainScreenData,
@@ -40,8 +41,7 @@ class HicodeBloc extends Bloc<HicodeEvent, HicodeState> {
       final isOnline = connectivityState.result != ConnectivityResult.none;
 
       // Jika status berubah dari OFFLINE ke ONLINE
-      if (isOnline && _wasOffline) {
-        print("--- [HicodeBloc] Kembali Online, memuat ulang data... ---");
+      if (isOnline && _wasOffline && !isClosed) {
         add(HicodeDataFetched()); // Panggil event refresh
       }
       // Update status terakhir
@@ -58,14 +58,16 @@ class HicodeBloc extends Bloc<HicodeEvent, HicodeState> {
 
   Future<void> _onHicodeDataFetched(
       HicodeDataFetched event, Emitter<HicodeState> emit) async {
+    final requestToken = ++_requestToken;
     // Gunakan state.categories.isEmpty untuk cek data lama
     emit(state.copyWith(
         status: state.categories.isEmpty
             ? HicodeStatus.loading
-            : HicodeStatus.success)); // <-- Ubah di sini agar tidak full loading
+            : HicodeStatus.success));
     try {
       final (categories, materials, allComplete, canTake, nextExamAt) =
           await _getMainScreenData();
+      if (requestToken != _requestToken || isClosed) return;
 
       emit(state.copyWith(
         status: HicodeStatus.success,
@@ -75,17 +77,16 @@ class HicodeBloc extends Bloc<HicodeEvent, HicodeState> {
         canTakeExamToday: canTake,
         nextExamAvailableAt: nextExamAt,
       ));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (requestToken != _requestToken || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = "Gagal memuat data HiCode.";
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
       }
       emit(state.copyWith(
         status: HicodeStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
       ));
     }
   }

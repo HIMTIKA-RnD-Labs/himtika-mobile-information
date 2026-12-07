@@ -6,13 +6,21 @@ import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/core/helpers/image_optimizer.dart';
 
 class LeaderboardScreen extends StatelessWidget {
-  const LeaderboardScreen({super.key});
+  final String? categoryId;
+  final String? categoryName;
+
+  const LeaderboardScreen({
+    super.key,
+    this.categoryId,
+    this.categoryName,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       // Perhatikan: Inject GetLeaderboard ke Bloc
-      create: (context) => sl<LeaderboardBloc>()..add(FetchLeaderboard()),
+      create: (context) => sl<LeaderboardBloc>()
+        ..add(FetchLeaderboard(categoryId: categoryId)),
       child: Scaffold(
         backgroundColor: Colors.blue,
         body: SafeArea(
@@ -54,7 +62,7 @@ class LeaderboardScreen extends StatelessWidget {
                     return Column(
                       // Bungkus dalam Column agar bisa menempatkan TopBar dll.
                       children: [
-                        const _TopBar(),
+                        _TopBar(categoryName: categoryName),
                         _FilterButtons(selectedFilter: state.selectedFilter),
                         const Expanded(
                           child: Center(
@@ -78,7 +86,7 @@ class LeaderboardScreen extends StatelessWidget {
                   return Column(
                     children: [
                       // 1. Bagian Statis (HANYA TopBar)
-                      const _TopBar(),
+                      _TopBar(categoryName: categoryName),
 
                       // 2. Bagian Scrollable (Semua sisa konten)
                       Expanded(
@@ -86,7 +94,7 @@ class LeaderboardScreen extends StatelessWidget {
                           onRefresh: () async {
                             context
                                 .read<LeaderboardBloc>()
-                                .add(RefreshLeaderboard());
+                                .add(const RefreshLeaderboard());
                           },
                           edgeOffset: 10.0, // Posisi indikator
                           child: SingleChildScrollView(
@@ -126,9 +134,13 @@ class LeaderboardScreen extends StatelessWidget {
 //==================================================================
 
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  final String? categoryName;
+
+  const _TopBar({this.categoryName});
+
   @override
   Widget build(BuildContext context) {
+    final hasCategory = categoryName != null && categoryName!.trim().isNotEmpty;
     return Padding(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 8,
@@ -141,21 +153,41 @@ class _TopBar extends StatelessWidget {
           IconButton(
             onPressed: () => Navigator.pop(context),
             icon: Image.asset(
-              'src/features/hicode/icon/kembali.png', // Sesuaikan path
+              'src/features/hicode/icon/kembali.png',
               width: 32,
               height: 32,
               color: Colors.white,
             ),
           ),
-          const Expanded(
-            child: Text('Leaderboard',
-                textAlign: TextAlign.center,
-                style: TextStyle(
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Leaderboard',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white)),
+                    color: Colors.white,
+                  ),
+                ),
+                if (hasCategory)
+                  Text(
+                    categoryName!,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Colors.white70,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(width: 48), // Placeholder
+          const SizedBox(width: 48),
         ],
       ),
     );
