@@ -437,11 +437,12 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => QuestionBankBloc(
        getAdminQuestions: sl(),
        createQuestionWithOptions: sl(),
-       updateQuestionWithOptions: sl(), // <-- Inject
-       deleteQuestion: sl(), // <-- Inject
+       updateQuestionWithOptions: sl(),
+       deleteQuestion: sl(),
        getQuestionDetails: sl(),
        getAllAdminChaptersMap: sl(),
        getAllAdminMaterialsMap: sl(),
+       getHiCodeCategories: sl(),
      ));
 
   // ==================== HICODE FEATURE ====================

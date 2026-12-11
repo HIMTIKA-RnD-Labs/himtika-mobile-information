@@ -87,6 +87,11 @@ class QuestionBankScreen extends StatelessWidget {
                       ),
 
                       // --- PERBAIKAN: DROPDOWN BERTINGKAT ---
+                      // Tampilkan filter Bidang jika (Semua ATAU Ujian Akhir)
+                      if (state.filter == QuestionBankFilter.all ||
+                          state.filter == QuestionBankFilter.overallExam)
+                        _buildCategoryDropdown(context, state),
+
                       // Tampilkan filter Materi jika (Kuis ATAU Final Practice)
                       if (state.filter == QuestionBankFilter.quiz ||
                           state.filter == QuestionBankFilter.finalPractice)
@@ -202,6 +207,51 @@ class QuestionBankScreen extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryDropdown(
+      BuildContext context, QuestionBankState state) {
+    final categoriesMap = state.categoriesMap;
+    final items = <DropdownMenuItem<String?>>[
+      const DropdownMenuItem<String?>(
+        value: null,
+        child: Text(
+          'Semua Bidang',
+          style: TextStyle(fontStyle: FontStyle.italic),
+        ),
+      ),
+      ...categoriesMap.entries.map((entry) {
+        return DropdownMenuItem<String?>(
+          value: entry.key,
+          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+        );
+      }),
+    ];
+
+    final safeValue = categoriesMap.containsKey(state.selectedCategoryId)
+        ? state.selectedCategoryId
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0.0),
+      child: DropdownButtonFormField<String?>(
+        value: safeValue,
+        items: items,
+        hint: const Text('Filter Bidang'),
+        isExpanded: true,
+        decoration: InputDecoration(
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          isDense: true,
+        ),
+        onChanged: (newValue) {
+          context
+              .read<QuestionBankBloc>()
+              .add(CategoryFilterChanged(newValue));
+        },
       ),
     );
   }

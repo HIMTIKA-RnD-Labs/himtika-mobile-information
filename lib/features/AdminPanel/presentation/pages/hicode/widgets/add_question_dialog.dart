@@ -199,9 +199,12 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
           backgroundColor: Colors.orange));
       return;
     }
-    if (_selectedRelatedId == null && _selectedQuestionType != 'OVERALL_EXAM') {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Pilih Chapter/Materi terkait.'),
+    if (_selectedRelatedId == null) {
+      final targetLabel = _selectedQuestionType == 'OVERALL_EXAM'
+          ? 'Bidang Ujian Akhir'
+          : 'Chapter/Materi terkait';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Pilih $targetLabel terlebih dahulu.'),
           backgroundColor: Colors.orange));
       return;
     }
@@ -237,10 +240,8 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
       ));
     }
 
-      // 4. Tentukan finalRelatedId
-      final finalRelatedId = _selectedQuestionType == 'OVERALL_EXAM'
-          ? '00000000-0000-0000-0000-000000000000' // Pastikan konsisten
-          : _selectedRelatedId!;
+      // 4. Tentukan finalRelatedId (Chapter / Materi / Bidang untuk OVERALL_EXAM)
+      final finalRelatedId = _selectedRelatedId!;
 
       // 5. Kirim Event BLoC (Add atau Edit)
       final bloc = context.read<QuestionBankBloc>();
@@ -278,6 +279,7 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
     final state = context.watch<QuestionBankBloc>().state;
     final Map<String, AdminChapterMapEntry> chaptersMap = state.chaptersMap;
     final materialsMap = state.materialsMap;
+    final categoriesMap = state.categoriesMap;
 
     return AlertDialog(
       title: const Text('Tambah Soal Baru'),
@@ -369,19 +371,34 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
                       value == null ? 'Materi terkait wajib dipilih' : null,
                   isExpanded: true,
                 )
-              else if (_selectedQuestionType != null)
-                Padding(
-                  /* ... Teks Info OVERALL_EXAM ... */
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                  child: Text(
-                      'Tipe OVERALL_EXAM tidak perlu Chapter/Materi terkait.',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+              else if (_selectedQuestionType == 'OVERALL_EXAM')
+                DropdownButtonFormField<String>(
+                  value: categoriesMap.containsKey(_selectedRelatedId)
+                      ? _selectedRelatedId
+                      : null,
+                  hint: const Text('Pilih Bidang Ujian Akhir'),
+                  items: categoriesMap.isEmpty
+                      ? [
+                          const DropdownMenuItem(
+                              enabled: false,
+                              child: Text('Belum ada bidang',
+                                  style: TextStyle(color: Colors.grey)))
+                        ]
+                      : categoriesMap.entries
+                          .map((entry) => DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(entry.value,
+                                  overflow: TextOverflow.ellipsis)))
+                          .toList(),
+                  onChanged: categoriesMap.isEmpty
+                      ? null
+                      : (value) => setState(() => _selectedRelatedId = value),
+                  decoration: _inputDecoration('Bidang Ujian Akhir'),
+                  validator: (value) =>
+                      value == null ? 'Bidang ujian wajib dipilih' : null,
+                  isExpanded: true,
                 ),
-              // Tambahkan SizedBox jika dropdown tidak muncul
-              if (!(['QUIZ', 'FINAL_PRACTICE']
-                      .contains(_selectedQuestionType)) &&
-                  _selectedQuestionType != null)
-                const SizedBox(height: 16),
+              if (_selectedQuestionType != null) const SizedBox(height: 16),
 
               // --- Dropdown Kesulitan ---
               DropdownButtonFormField<String>(

@@ -10,7 +10,8 @@ import 'package:himtika_mobile_information/features/hicode/domain/entities/hicod
 part 'category_management_event.dart';
 part 'category_management_state.dart';
 
-class CategoryManagementBloc extends Bloc<CategoryManagementEvent, CategoryManagementState> {
+class CategoryManagementBloc
+    extends Bloc<CategoryManagementEvent, CategoryManagementState> {
   final GetHiCodeCategories _getCategories;
   final CreateHiCodeCategory _createCategory;
   final UpdateHiCodeCategory _updateCategory;
@@ -37,9 +38,12 @@ class CategoryManagementBloc extends Bloc<CategoryManagementEvent, CategoryManag
     emit(state.copyWith(status: CategoryManagementStatus.loading));
     try {
       final categories = await _getCategories();
-      emit(state.copyWith(status: CategoryManagementStatus.success, categories: categories));
+      emit(state.copyWith(
+          status: CategoryManagementStatus.success, categories: categories));
     } catch (e) {
-      emit(state.copyWith(status: CategoryManagementStatus.failure, errorMessage: e.toString()));
+      emit(state.copyWith(
+          status: CategoryManagementStatus.failure,
+          errorMessage: e.toString().replaceFirst('Exception: ', '')));
     }
   }
 
@@ -47,23 +51,42 @@ class CategoryManagementBloc extends Bloc<CategoryManagementEvent, CategoryManag
       AddCategorySubmitted event, Emitter<CategoryManagementState> emit) async {
     emit(state.copyWith(status: CategoryManagementStatus.loading));
     try {
-      // PERBAIKAN: Panggil use case dengan parameter yang benar
-      await _createCategory(name: event.name, iconFile: event.iconFile);
+      await _createCategory(
+        name: event.name,
+        iconFile: event.iconFile,
+        shortName: event.shortName,
+        description: event.description,
+        borderColor: event.borderColor,
+        order: event.order,
+      );
       add(LoadCategories());
     } catch (e) {
-      emit(state.copyWith(status: CategoryManagementStatus.failure, errorMessage: e.toString()));
+      emit(state.copyWith(
+          status: CategoryManagementStatus.failure,
+          errorMessage: e.toString().replaceFirst('Exception: ', '')));
+      emit(state.copyWith(status: CategoryManagementStatus.success));
     }
   }
 
-  Future<void> _onUpdateCategory(
-      UpdateCategorySubmitted event, Emitter<CategoryManagementState> emit) async {
+  Future<void> _onUpdateCategory(UpdateCategorySubmitted event,
+      Emitter<CategoryManagementState> emit) async {
     emit(state.copyWith(status: CategoryManagementStatus.loading));
     try {
-      // PERBAIKAN: Panggil use case dengan parameter yang benar
-      await _updateCategory(id: event.id, name: event.name, iconFile: event.iconFile);
+      await _updateCategory(
+        id: event.id,
+        name: event.name,
+        iconFile: event.iconFile,
+        shortName: event.shortName,
+        description: event.description,
+        borderColor: event.borderColor,
+        order: event.order,
+      );
       add(LoadCategories());
     } catch (e) {
-      emit(state.copyWith(status: CategoryManagementStatus.failure, errorMessage: e.toString()));
+      emit(state.copyWith(
+          status: CategoryManagementStatus.failure,
+          errorMessage: e.toString().replaceFirst('Exception: ', '')));
+      emit(state.copyWith(status: CategoryManagementStatus.success));
     }
   }
 
@@ -74,7 +97,10 @@ class CategoryManagementBloc extends Bloc<CategoryManagementEvent, CategoryManag
       await _deleteCategory(id: event.id);
       add(LoadCategories());
     } catch (e) {
-      emit(state.copyWith(status: CategoryManagementStatus.failure, errorMessage: e.toString()));
+      emit(state.copyWith(
+          status: CategoryManagementStatus.failure,
+          errorMessage: e.toString().replaceFirst('Exception: ', '')));
+      emit(state.copyWith(status: CategoryManagementStatus.success));
     }
   }
 }

@@ -10,21 +10,48 @@ class LoadCategories extends CategoryManagementEvent {}
 
 class AddCategorySubmitted extends CategoryManagementEvent {
   final String name;
-  // PERBAIKAN: Ganti iconUrl menjadi iconFile
-  final File iconFile; 
-  const AddCategorySubmitted({required this.name, required this.iconFile});
+  final File? iconFile;
+  final String shortName;
+  final String description;
+  final String borderColor;
+  final int? order;
+
+  const AddCategorySubmitted({
+    required this.name,
+    this.iconFile,
+    this.shortName = '',
+    this.description = '',
+    this.borderColor = '#0175C8',
+    this.order,
+  });
+
   @override
-  List<Object?> get props => [name, iconFile];
+  List<Object?> get props =>
+      [name, iconFile, shortName, description, borderColor, order];
 }
 
 class UpdateCategorySubmitted extends CategoryManagementEvent {
   final String id;
   final String name;
-  // PERBAIKAN: iconFile sekarang opsional (nullable)
-  final File? iconFile; 
-  const UpdateCategorySubmitted({required this.id, required this.name, this.iconFile});
+  final File? iconFile;
+  final String? shortName;
+  final String? description;
+  final String? borderColor;
+  final int? order;
+
+  const UpdateCategorySubmitted({
+    required this.id,
+    required this.name,
+    this.iconFile,
+    this.shortName,
+    this.description,
+    this.borderColor,
+    this.order,
+  });
+
   @override
-  List<Object?> get props => [id, name, iconFile];
+  List<Object?> get props =>
+      [id, name, iconFile, shortName, description, borderColor, order];
 }
 
 class DeleteCategoryPressed extends CategoryManagementEvent {

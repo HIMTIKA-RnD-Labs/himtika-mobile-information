@@ -34,6 +34,7 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
 
   QuillController? _quillController;
   bool _isLoadingContent = true;
+  bool _contentLoadFailed = false;
   bool _isUploadingImage = false;
   bool _isQuizless = false;
 
@@ -86,12 +87,16 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
           readOnly: false,
         );
       } catch (e) {
-        print("Error initializing Quill controller: $e");
         _quillController = QuillController.basic();
+        if (isEditing) {
+          _contentLoadFailed = true;
+        }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Gagal memuat konten chapter, editor dimulai kosong.'),
-            backgroundColor: Colors.orange,
+            content: Text(
+              'Gagal memuat konten chapter lama. Penyimpanan dinonaktifkan agar konten asli tidak tertimpa kosong.',
+            ),
+            backgroundColor: Colors.red,
           ));
         }
       } finally {
@@ -260,7 +265,9 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
   }
 
   void _onSavePressed() {
-    if (_quillController == null || _isLoadingContent) return;
+    if (_quillController == null || _isLoadingContent || _contentLoadFailed) {
+      return;
+    }
 
     if (_formKey.currentState!.validate()) {
       final title = _titleController.text.trim();
@@ -338,6 +345,21 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
           key: _formKey,
           child: Column(
             children: [
+              if (_contentLoadFailed)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red.shade300),
+                  ),
+                  child: Text(
+                    'Konten chapter lama gagal dimuat. Tutup dialog dan coba lagi agar data chapter tidak tertimpa kosong.',
+                    style: TextStyle(color: Colors.red.shade800, fontSize: 12),
+                  ),
+                ),
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
@@ -444,7 +466,9 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Batal')),
         ElevatedButton(
-          onPressed: _isUploadingImage ? null : _onSavePressed,
+          onPressed: (_isUploadingImage || _contentLoadFailed)
+              ? null
+              : _onSavePressed,
           child: Text(isEditing ? 'Simpan' : 'Tambah'),
         ),
       ],

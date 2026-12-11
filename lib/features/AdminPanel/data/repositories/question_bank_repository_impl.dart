@@ -11,10 +11,20 @@ class QuestionBankRepositoryImpl implements QuestionBankRepository {
   QuestionBankRepositoryImpl({required this.remoteDatasource});
 
   @override
-  Future<List<AdminQuestion>> getAdminQuestions(
-      {int limit = 50, int offset = 0, String? questionType, String? relatedId}) async {
+  Future<List<AdminQuestion>> getAdminQuestions({
+    int limit = 50,
+    int offset = 0,
+    String? questionType,
+    String? relatedId,
+    String? categoryId,
+  }) async {
     final data = await remoteDatasource.getAdminQuestions(
-        limit: limit, offset: offset, questionType: questionType, relatedId: relatedId);
+      limit: limit,
+      offset: offset,
+      questionType: questionType,
+      relatedId: relatedId,
+      categoryId: categoryId,
+    );
     return data
         .map((map) => AdminQuestion(
               id: map['id'],

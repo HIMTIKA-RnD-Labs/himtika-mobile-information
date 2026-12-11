@@ -5,25 +5,31 @@ class CreateHiCodeMaterial {
   final HiCodeManagementRepository repository;
   CreateHiCodeMaterial(this.repository);
 
+  static final RegExp _hexColorRegex = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
   Future<void> call({
     required String categoryId,
     required String title,
     required String description,
-    required File imageFile,
+    File? imageFile,
     required String borderColor,
+    int? order,
   }) {
-    if (title.trim().isEmpty || description.trim().isEmpty || borderColor.trim().isEmpty) {
-      throw Exception('Semua field harus diisi.');
+    if (title.trim().isEmpty ||
+        description.trim().isEmpty ||
+        borderColor.trim().isEmpty) {
+      throw Exception('Judul, Deskripsi, dan Warna Border harus diisi.');
     }
-    if (!borderColor.trim().startsWith('#') || borderColor.trim().length != 7) {
-      throw Exception('Format Warna Border tidak valid (contoh: #FF5733).');
+    if (!_hexColorRegex.hasMatch(borderColor.trim())) {
+      throw Exception('Format Warna Border tidak valid (contoh: #0175C8).');
     }
     return repository.createMaterial(
       categoryId: categoryId,
       title: title,
       description: description,
       imageFile: imageFile,
-      borderColor: borderColor,
+      borderColor: borderColor.trim(),
+      order: order,
     );
   }
 }
