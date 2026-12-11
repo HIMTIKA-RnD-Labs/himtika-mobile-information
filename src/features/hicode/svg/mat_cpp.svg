@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#EFF6FF"/>
-  <!-- C++ hexagon -->
-  <polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="#00599C"/>
-  <polygon points="32,32 51,21 51,43 32,54" fill="#004482"/>
-  <polygon points="32,10 51,21 32,32 13,21" fill="#659AD2"/>
-  <!-- C ring -->
-  <path d="M36.5 25.5C34.2 23 30.2 22.8 27.6 25.2C24.8 27.8 24.8 36.2 27.6 38.8C30.2 41.2 34.2 41 36.5 38.5" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
-  <!-- ++ -->
-  <path d="M40 29V35M37 32H43M46 29V35M43 32H49" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="14" fill="#1CA0F2"/>
+  <!-- Exact match to cpp.png: white hexagon with blue C++ cutout -->
+  <polygon points="32,8 53,20 53,44 32,56 11,44 11,20" fill="#FFFFFF"/>
+  <path d="M38.5 24C35.8 20.8 30.8 20.5 27.6 23.4C24.2 26.6 24.2 37.4 27.6 40.6C30.8 43.5 35.8 43.2 38.5 40" stroke="#1CA0F2" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M41.5 28.5V35.5M38 32H45M48.5 28.5V35.5M45 32H52" stroke="#1CA0F2" stroke-width="2.8" stroke-linecap="round"/>
 </svg>

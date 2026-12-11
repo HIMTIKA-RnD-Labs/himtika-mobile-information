@@ -1,11 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#FEF2F2"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F56545"/>
+      <stop offset="100%" stop-color="#E54325"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Bold white Git diamond & branches -->
   <g transform="rotate(45 32 32)">
-    <rect x="14" y="14" width="36" height="36" rx="6" fill="#F05032"/>
+    <rect x="14" y="14" width="36" height="36" rx="6.5" fill="#FFFFFF"/>
   </g>
-  <!-- Git branch lines & nodes -->
-  <path d="M25 18L39 32M32 25V41" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="32" cy="25" r="3.8" fill="#FFFFFF"/>
-  <circle cx="32" cy="41" r="3.8" fill="#FFFFFF"/>
-  <circle cx="39" cy="32" r="3.8" fill="#FFFFFF"/>
+  <path d="M23.5 16.5L40 33M31.5 24.5V43" stroke="#E54325" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="31.5" cy="24.5" r="4.5" fill="#E54325"/>
+  <circle cx="31.5" cy="43" r="4.5" fill="#E54325"/>
+  <circle cx="40" cy="33" r="4.5" fill="#E54325"/>
 </svg>

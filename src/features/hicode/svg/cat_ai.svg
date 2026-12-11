@@ -1,16 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="ai_bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#2DD4BF"/>
-      <stop offset="55%" stop-color="#06B6D4"/>
-      <stop offset="100%" stop-color="#0E7490"/>
+      <stop offset="100%" stop-color="#00ACC1"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#ai_bg)"/>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
   <!-- Chip pins -->
-  <path d="M24 12V17M32 12V17M40 12V17M24 47V52M32 47V52M40 47V52M12 24H17M12 32H17M12 40H17M47 24H52M47 32H52M47 40H52" stroke="#CCFBF1" stroke-width="2.6" stroke-linecap="round"/>
-  <!-- Chip body -->
-  <rect x="17" y="17" width="30" height="30" rx="7" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="2.4"/>
-  <!-- Glowing AI core diamond/spark -->
-  <path d="M32 22.5L34.7 29.3L41.5 32L34.7 34.7L32 41.5L29.3 34.7L22.5 32L29.3 29.3L32 22.5Z" fill="#FFFFFF"/>
+  <path d="M23 9V15M32 9V15M41 9V15M23 49V55M32 49V55M41 49V55M9 23H15M9 32H15M9 41H15M49 23H55M49 32H55M49 41H55" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Chip frame -->
+  <rect x="15.5" y="15.5" width="33" height="33" rx="7.5" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="3"/>
+  <!-- AI Core Star -->
+  <path d="M32 21.5L35 29L42.5 32L35 35L32 42.5L29 35L21.5 32L29 29L32 21.5Z" fill="#FFFFFF"/>
 </svg>

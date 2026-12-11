@@ -1,22 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="net_bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="55%" stop-color="#0EA5E9"/>
-      <stop offset="100%" stop-color="#0369A1"/>
+      <stop offset="100%" stop-color="#1CA0F2"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#net_bg)"/>
-  <!-- Connection lines -->
-  <path d="M32 24V33M32 33H18.5V40M32 33H45.5V40M32 33V40" stroke="#E0F2FE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Top hub node -->
-  <rect x="24" y="13" width="16" height="11" rx="3.5" fill="#FFFFFF"/>
-  <circle cx="28.5" cy="18.5" r="1.5" fill="#0284C7"/>
-  <rect x="32" y="17.3" width="5" height="2.4" rx="1.2" fill="#38BDF8"/>
-  <!-- Bottom nodes -->
-  <rect x="12" y="40" width="13" height="10" rx="3" fill="#FFFFFF"/>
-  <rect x="25.5" y="40" width="13" height="10" rx="3" fill="#E0F2FE"/>
-  <rect x="39" y="40" width="13" height="10" rx="3" fill="#FFFFFF"/>
-  <!-- Junction dot -->
-  <circle cx="32" cy="33" r="3" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5"/>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Topology lines -->
+  <path d="M32 25V33M32 33H16.5V41M32 33H47.5V41M32 33V41" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Top hub -->
+  <rect x="22" y="11" width="20" height="14" rx="4" fill="#FFFFFF"/>
+  <circle cx="27.5" cy="18" r="2" fill="#1CA0F2"/>
+  <rect x="32" y="16.5" width="6" height="3" rx="1.5" fill="#1CA0F2"/>
+  <!-- 3 Bottom nodes -->
+  <rect x="9.5" y="41" width="14" height="11" rx="3.5" fill="#FFFFFF"/>
+  <rect x="25" y="41" width="14" height="11" rx="3.5" fill="#FFFFFF"/>
+  <rect x="40.5" y="41" width="14" height="11" rx="3.5" fill="#FFFFFF"/>
+  <circle cx="32" cy="33" r="3.2" fill="#FFFFFF"/>
 </svg>

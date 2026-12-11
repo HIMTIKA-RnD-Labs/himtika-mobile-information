@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="sec_g" x1="14" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#0369A1"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#26A69A"/>
+      <stop offset="100%" stop-color="#00897B"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#ECFDF5"/>
-  <!-- Shield -->
-  <path d="M32 11L49 18V31.5C49 42.5 41.5 50.5 32 54C22.5 50.5 15 42.5 15 31.5V18L32 11Z" fill="url(#sec_g)"/>
-  <!-- Lock -->
-  <rect x="24.5" y="30" width="15" height="12" rx="3" fill="#FFFFFF"/>
-  <path d="M27.5 30V26.5C27.5 24 29.5 22 32 22C34.5 22 36.5 24 36.5 26.5V30" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
-  <circle cx="32" cy="36" r="2" fill="#047857"/>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Crisp white shield -->
+  <path d="M32 9L51 16.5V31.5C51 43.5 42.8 52 32 55.5C21.2 52 13 43.5 13 31.5V16.5L32 9Z" fill="#FFFFFF"/>
+  <!-- Lock cutout -->
+  <rect x="24" y="30" width="16" height="13" rx="3.2" fill="#00897B"/>
+  <path d="M27.2 30V26C27.2 23.2 29.4 21 32 21C34.6 21 36.8 23.2 36.8 26V30" stroke="#00897B" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="36.2" r="2.2" fill="#FFFFFF"/>
 </svg>

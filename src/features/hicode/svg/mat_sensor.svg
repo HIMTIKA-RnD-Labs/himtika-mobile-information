@@ -1,11 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#ECFEFF"/>
-  <!-- Concentric sensor radar waves -->
-  <path d="M18 22C13 27.5 13 36.5 18 42" stroke="#06B6D4" stroke-width="3" stroke-linecap="round"/>
-  <path d="M46 22C51 27.5 51 36.5 46 42" stroke="#06B6D4" stroke-width="3" stroke-linecap="round"/>
-  <path d="M23 26C20 29.3 20 34.7 23 38" stroke="#0891B2" stroke-width="3" stroke-linecap="round"/>
-  <path d="M41 26C44 29.3 44 34.7 41 38" stroke="#0891B2" stroke-width="3" stroke-linecap="round"/>
-  <!-- Core sensor emitter -->
-  <circle cx="32" cy="32" r="7.5" fill="#0E7490"/>
-  <circle cx="32" cy="32" r="3" fill="#67E8F9"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4DD0E1"/>
+      <stop offset="100%" stop-color="#00ACC1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Bold white radar waves -->
+  <path d="M16 19.5C9.5 26.4 9.5 37.6 16 44.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M48 19.5C54.5 26.4 54.5 37.6 48 44.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M22.5 24.5C18.5 28.7 18.5 35.3 22.5 39.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M41.5 24.5C45.5 28.7 45.5 35.3 41.5 39.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+  <!-- Core sensor -->
+  <circle cx="32" cy="32" r="8" fill="#FFFFFF"/>
+  <circle cx="32" cy="32" r="3.4" fill="#00ACC1"/>
 </svg>

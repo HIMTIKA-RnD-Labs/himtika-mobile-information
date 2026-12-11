@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#FAF5FF"/>
-  <!-- Vibrant bar chart -->
-  <rect x="14" y="36" width="8" height="15" rx="3" fill="#A78BFA"/>
-  <rect x="26" y="28" width="8" height="23" rx="3" fill="#8B5CF6"/>
-  <rect x="38" y="20" width="8" height="31" rx="3" fill="#6D28D9"/>
-  <!-- Trend line & points -->
-  <path d="M16 28L28 21L42 14L50 18" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="16" cy="28" r="3" fill="#F59E0B"/>
-  <circle cx="28" cy="21" r="3" fill="#F59E0B"/>
-  <circle cx="42" cy="14" r="3.4" fill="#F59E0B"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Crisp white chart bars -->
+  <rect x="12" y="37" width="10" height="16" rx="3.2" fill="#FFFFFF" fill-opacity="0.72"/>
+  <rect x="27" y="29" width="10" height="24" rx="3.2" fill="#FFFFFF" fill-opacity="0.88"/>
+  <rect x="42" y="21" width="10" height="32" rx="3.2" fill="#FFFFFF"/>
+  <!-- Rising trend line -->
+  <path d="M15 27L30 20L46 12.5L52 15.5" stroke="#FDE047" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="15" cy="27" r="3.4" fill="#FDE047"/>
+  <circle cx="30" cy="20" r="3.4" fill="#FDE047"/>
+  <circle cx="46" cy="12.5" r="3.6" fill="#FDE047"/>
 </svg>

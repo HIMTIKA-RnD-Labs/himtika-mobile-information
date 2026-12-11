@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="st_fill" x1="32" y1="16" x2="32" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.75"/>
-      <stop offset="100%" stop-color="#C4B5FD" stop-opacity="0.15"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9575CD"/>
+      <stop offset="100%" stop-color="#673AB7"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#F5F3FF"/>
-  <!-- Bell curve fill & stroke -->
-  <path d="M12 46C18 46 21 38 25 27C28 19 30 16 32 16C34 16 36 19 39 27C43 38 46 46 52 46H12Z" fill="url(#st_fill)"/>
-  <path d="M12 46C18 46 21 38 25 27C28 19 30 16 32 16C34 16 36 19 39 27C43 38 46 46 52 46" stroke="#7C3AED" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M32 16V46" stroke="#7C3AED" stroke-width="2" stroke-dasharray="3 3"/>
-  <path d="M11 46H53" stroke="#6D28D9" stroke-width="2.4" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- White Gaussian bell curve -->
+  <path d="M9 48C16 48 19.5 39 24 27C27.5 18 29.8 14.5 32 14.5C34.2 14.5 36.5 18 40 27C44.5 39 48 48 55 48H9Z" fill="#FFFFFF" fill-opacity="0.28"/>
+  <path d="M9 48C16 48 19.5 39 24 27C27.5 18 29.8 14.5 32 14.5C34.2 14.5 36.5 18 40 27C44.5 39 48 48 55 48" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M32 15V48" stroke="#FFFFFF" stroke-width="2.4" stroke-dasharray="3.5 3.5"/>
+  <path d="M9 48H55" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
 </svg>

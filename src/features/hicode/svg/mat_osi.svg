@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#EFF6FF"/>
-  <!-- Layered OSI diamond stack -->
-  <path d="M32 13L50 22L32 31L14 22L32 13Z" fill="#0EA5E9"/>
-  <path d="M14 29.5L32 38.5L50 29.5" stroke="#0284C7" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14 37.5L32 46.5L50 37.5" stroke="#0369A1" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14 45.5L32 54.5L50 45.5" stroke="#1E3A8A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#42A5F5"/>
+      <stop offset="100%" stop-color="#1E88E5"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Stacked isometric OSI layers in crisp white -->
+  <path d="M32 11L52 21L32 31L12 21L32 11Z" fill="#FFFFFF"/>
+  <path d="M12 29.5L32 39.5L52 29.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 38L32 48L52 38" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.88"/>
+  <path d="M12 46.5L32 55L52 46.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.68"/>
 </svg>

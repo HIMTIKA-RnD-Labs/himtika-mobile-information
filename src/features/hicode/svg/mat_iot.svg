@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="iot_g" x1="14" y1="14" x2="50" y2="42" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#2DD4BF"/>
       <stop offset="100%" stop-color="#0284C7"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="15" fill="#F0FDFA"/>
-  <!-- Cloud -->
-  <path d="M21 37H44C48.4 37 52 33.6 52 29.4C52 25.5 49 22.3 45.2 21.8C44.1 16 39 11.5 32.7 11.5C27.4 11.5 22.8 14.8 21 19.5C17 20 14 23.4 14 27.5C14 32.7 17.1 37 21 37Z" fill="url(#iot_g)"/>
-  <!-- Connected edge devices -->
-  <path d="M23 37V44M32 37V46M41 37V44" stroke="#0891B2" stroke-width="2.4" stroke-linecap="round"/>
-  <circle cx="23" cy="47" r="3.5" fill="#0D9488"/>
-  <circle cx="32" cy="49" r="3.5" fill="#0284C7"/>
-  <circle cx="41" cy="47" r="3.5" fill="#06B6D4"/>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- White Cloud -->
+  <path d="M19.5 38H45C49.7 38 53.5 34.4 53.5 29.8C53.5 25.6 50.3 22.1 46.2 21.5C45 15.2 39.4 10.5 32.6 10.5C26.9 10.5 22 14 20 19.1C15.6 19.7 12.2 23.4 12.2 28C12.2 33.6 15.4 38 19.5 38Z" fill="#FFFFFF"/>
+  <!-- Connected edge nodes -->
+  <path d="M21.5 38V46M32 38V48.5M42.5 38V46" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="21.5" cy="49.5" r="4" fill="#FFFFFF"/>
+  <circle cx="32" cy="52" r="4" fill="#FFFFFF"/>
+  <circle cx="42.5" cy="49.5" r="4" fill="#FFFFFF"/>
 </svg>

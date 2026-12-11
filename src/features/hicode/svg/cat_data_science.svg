@@ -1,18 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="ds_bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#A78BFA"/>
-      <stop offset="55%" stop-color="#8B5CF6"/>
-      <stop offset="100%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#7E57C2"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#ds_bg)"/>
-  <!-- Database stack -->
-  <ellipse cx="29" cy="19" rx="14" ry="5.5" fill="#FFFFFF"/>
-  <path d="M15 19V28C15 31.0376 21.268 33.5 29 33.5C36.732 33.5 43 31.0376 43 28V19" stroke="#FFFFFF" stroke-width="2.6" fill="#FFFFFF" fill-opacity="0.2"/>
-  <path d="M15 28V37C15 40.0376 21.268 42.5 29 42.5C36.732 42.5 43 40.0376 43 37V28" stroke="#FFFFFF" stroke-width="2.6" fill="#FFFFFF" fill-opacity="0.12"/>
-  <path d="M15 37V45C15 48.0376 21.268 50.5 29 50.5C36.732 50.5 43 48.0376 43 45V37" stroke="#EDE9FE" stroke-width="2.6" fill="#FFFFFF" fill-opacity="0.08"/>
-  <!-- Sparkle / Analytics badge -->
-  <circle cx="46" cy="43" r="9" fill="#FDE047"/>
-  <path d="M42.5 45.5L45 43L47 44.5L50 40.5" stroke="#5B21B6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Crisp white database stack -->
+  <ellipse cx="29" cy="17.5" rx="15.5" ry="6" fill="#FFFFFF"/>
+  <path d="M13.5 17.5V27.5C13.5 30.8 20.4 33.5 29 33.5C37.6 33.5 44.5 30.8 44.5 27.5V17.5" stroke="#FFFFFF" stroke-width="3.2" fill="#FFFFFF" fill-opacity="0.22"/>
+  <path d="M13.5 27.5V37.5C13.5 40.8 20.4 43.5 29 43.5C37.6 43.5 44.5 40.8 44.5 37.5V27.5" stroke="#FFFFFF" stroke-width="3.2" fill="#FFFFFF" fill-opacity="0.14"/>
+  <path d="M13.5 37.5V46.5C13.5 49.8 20.4 52.5 29 52.5C37.6 52.5 44.5 49.8 44.5 46.5V37.5" stroke="#FFFFFF" stroke-width="3.2" fill="#FFFFFF" fill-opacity="0.08"/>
+  <!-- Trend badge -->
+  <circle cx="46.5" cy="44.5" r="10.5" fill="#FFFFFF"/>
+  <path d="M41.5 47.5L45 44L47.5 46L51.5 41.5" stroke="#7E57C2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
