@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="api_cloud" x1="12" y1="14" x2="52" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="#F0F9FF"/>
+  <!-- Cloud silhouette -->
+  <path d="M21 46H45C50 46 54 42.2 54 37.5C54 33.2 50.8 29.7 46.6 29.1C45.5 22.2 39.6 17 32.4 17C26.4 17 21.2 20.7 19.1 26C14.5 26.6 11 30.5 11 35.3C11 41.2 15.5 46 21 46Z" fill="url(#api_cloud)"/>
+  <!-- Sync / Exchange arrows -->
+  <path d="M24 31H38M35 27.5L39 31L35 34.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 39H26M29 35.5L25 39L29 42.5" stroke="#E0F2FE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

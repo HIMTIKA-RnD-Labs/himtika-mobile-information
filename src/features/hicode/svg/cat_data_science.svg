@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ds_bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="55%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#ds_bg)"/>
+  <!-- Database stack -->
+  <ellipse cx="29" cy="19" rx="14" ry="5.5" fill="#FFFFFF"/>
+  <path d="M15 19V28C15 31.0376 21.268 33.5 29 33.5C36.732 33.5 43 31.0376 43 28V19" stroke="#FFFFFF" stroke-width="2.6" fill="#FFFFFF" fill-opacity="0.2"/>
+  <path d="M15 28V37C15 40.0376 21.268 42.5 29 42.5C36.732 42.5 43 40.0376 43 37V28" stroke="#FFFFFF" stroke-width="2.6" fill="#FFFFFF" fill-opacity="0.12"/>
+  <path d="M15 37V45C15 48.0376 21.268 50.5 29 50.5C36.732 50.5 43 48.0376 43 45V37" stroke="#EDE9FE" stroke-width="2.6" fill="#FFFFFF" fill-opacity="0.08"/>
+  <!-- Sparkle / Analytics badge -->
+  <circle cx="46" cy="43" r="9" fill="#FDE047"/>
+  <path d="M42.5 45.5L45 43L47 44.5L50 40.5" stroke="#5B21B6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

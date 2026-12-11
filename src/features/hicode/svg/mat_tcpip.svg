@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tcp_g" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="#ECFEFF"/>
+  <rect x="11" y="13" width="42" height="38" rx="10" fill="url(#tcp_g)"/>
+  <!-- Packets & bidirectional handshake -->
+  <rect x="17" y="21" width="12" height="8" rx="2.5" fill="#FFFFFF"/>
+  <rect x="35" y="35" width="12" height="8" rx="2.5" fill="#BAE6FD"/>
+  <path d="M31 25H44M41 21.5L44.5 25L41 28.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33 39H20M23 35.5L19.5 39L23 42.5" stroke="#E0F2FE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="wd_bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="55%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="wd_bar" x1="12" y1="14" x2="52" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#wd_bg)"/>
+  <rect x="11" y="13" width="42" height="38" rx="8" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.6"/>
+  <path d="M11 21C11 16.5817 14.5817 13 19 13H45C49.4183 13 53 16.5817 53 21V23H11V21Z" fill="url(#wd_bar)"/>
+  <circle cx="17.5" cy="18" r="1.7" fill="#FEF3C7"/>
+  <circle cx="23" cy="18" r="1.7" fill="#FDE68A"/>
+  <circle cx="28.5" cy="18" r="1.7" fill="#FFFFFF" fill-opacity="0.85"/>
+  <!-- Crisp </> code brackets -->
+  <path d="M24.5 31L18.5 36.5L24.5 42" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39.5 31L45.5 36.5L39.5 42" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34.5 29L29.5 44" stroke="#FEF3C7" stroke-width="3" stroke-linecap="round"/>
+</svg>

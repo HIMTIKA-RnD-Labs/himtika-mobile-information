@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:himtika_mobile_information/core/helpers/image_optimizer.dart';
 
 /// Prefix standar untuk quizId Ujian Akhir Bidang (HiCode V2).
@@ -40,6 +41,78 @@ Color parseHiCodeColor(
     return fallback;
   }
   return Color(parsed);
+}
+
+/// Memilih aset logo SVG lokal untuk bidang pembelajaran HiCode V2.
+String? resolveCategorySvgAsset(String categoryName) {
+  final lower = categoryName.toLowerCase();
+  if (lower.contains('web')) {
+    return 'src/features/hicode/svg/cat_web_dev.svg';
+  }
+  if (lower.contains('network') || lower.contains('jaringan')) {
+    return 'src/features/hicode/svg/cat_networking.svg';
+  }
+  if (lower.contains('data') || lower.contains('science')) {
+    return 'src/features/hicode/svg/cat_data_science.svg';
+  }
+  if (lower.contains('artificial') ||
+      lower.contains('ai') ||
+      lower.contains('iot')) {
+    return 'src/features/hicode/svg/cat_ai.svg';
+  }
+  return null;
+}
+
+/// Memilih aset logo SVG lokal untuk masing-masing materi HiCode V2.
+String? resolveMaterialSvgAsset(String materialTitle) {
+  final lower = materialTitle.toLowerCase();
+  if (lower.contains('html')) return 'src/features/hicode/svg/mat_html.svg';
+  if (lower.contains('css')) return 'src/features/hicode/svg/mat_css.svg';
+  if (lower.contains('javascript') || lower.contains('js')) {
+    return 'src/features/hicode/svg/mat_js.svg';
+  }
+  if (lower.contains('git')) return 'src/features/hicode/svg/mat_git.svg';
+  if (lower.contains('api') || lower.contains('rest')) {
+    return 'src/features/hicode/svg/mat_rest_api.svg';
+  }
+  if (lower.contains('dasar jaringan')) {
+    return 'src/features/hicode/svg/mat_net_basic.svg';
+  }
+  if (lower.contains('osi')) return 'src/features/hicode/svg/mat_osi.svg';
+  if (lower.contains('tcp')) return 'src/features/hicode/svg/mat_tcpip.svg';
+  if (lower.contains('subnet') || lower.contains('ip address')) {
+    return 'src/features/hicode/svg/mat_subnet.svg';
+  }
+  if (lower.contains('routing')) {
+    return 'src/features/hicode/svg/mat_routing.svg';
+  }
+  if (lower.contains('security')) {
+    return 'src/features/hicode/svg/mat_net_security.svg';
+  }
+  if (lower.contains('python')) return 'src/features/hicode/svg/mat_python.svg';
+  if (lower.contains('numpy')) return 'src/features/hicode/svg/mat_numpy.svg';
+  if (lower.contains('pandas')) return 'src/features/hicode/svg/mat_pandas.svg';
+  if (lower.contains('visual')) {
+    return 'src/features/hicode/svg/mat_dataviz.svg';
+  }
+  if (lower.contains('statistik')) {
+    return 'src/features/hicode/svg/mat_stats.svg';
+  }
+  if (lower.contains('machine')) return 'src/features/hicode/svg/mat_ml.svg';
+  if (lower.contains('c++')) return 'src/features/hicode/svg/mat_cpp.svg';
+  if (lower.contains('arduino')) {
+    return 'src/features/hicode/svg/mat_arduino.svg';
+  }
+  if (lower.contains('sensor') || lower.contains('aktuator')) {
+    return 'src/features/hicode/svg/mat_sensor.svg';
+  }
+  if (lower.contains('iot') || lower.contains('internet of things')) {
+    return 'src/features/hicode/svg/mat_iot.svg';
+  }
+  if (lower.contains('artificial') || lower.contains('ai')) {
+    return 'src/features/hicode/svg/mat_ai_basic.svg';
+  }
+  return null;
 }
 
 /// Memilih ikon vektor fallback yang relevan berdasarkan nama bidang.
@@ -128,31 +201,68 @@ class HiCodeCategoryIconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallbackIcon = Icon(
-      resolveCategoryFallbackIcon(categoryName),
-      size: size * 0.48,
-      color: filled ? Colors.white : themeColor,
-    );
+    final svgAsset = resolveCategorySvgAsset(categoryName);
+
+    Widget buildFallback() {
+      if (svgAsset != null) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: SvgPicture.asset(
+            svgAsset,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          ),
+        );
+      }
+
+      return Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * 0.18),
+        decoration: BoxDecoration(
+          color: filled ? themeColor : themeColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: filled
+              ? null
+              : Border.all(
+                  color: themeColor.withValues(alpha: 0.35),
+                  width: 1.2,
+                ),
+        ),
+        child: Center(
+          child: Icon(
+            resolveCategoryFallbackIcon(categoryName),
+            size: size * 0.48,
+            color: filled ? Colors.white : themeColor,
+          ),
+        ),
+      );
+    }
+
+    if (!_isHttpUrl(iconUrl)) {
+      return buildFallback();
+    }
 
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.18),
+      padding: EdgeInsets.all(size * 0.14),
       decoration: BoxDecoration(
         color: filled ? themeColor : themeColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(borderRadius),
         border: filled
             ? null
             : Border.all(
-                color: themeColor.withValues(alpha: 0.35), width: 1.2),
+                color: themeColor.withValues(alpha: 0.35),
+                width: 1.2,
+              ),
       ),
-      child: _isHttpUrl(iconUrl)
-          ? Image.network(
-              ImageOptimizer.getOptimizedUrl(iconUrl, width: 180, quality: 80),
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Center(child: fallbackIcon),
-            )
-          : Center(child: fallbackIcon),
+      child: Image.network(
+        ImageOptimizer.getOptimizedUrl(iconUrl, width: 180, quality: 80),
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => buildFallback(),
+      ),
     );
   }
 }
@@ -176,24 +286,40 @@ class HiCodeMaterialIconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: themeColor.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(borderRadius),
-      ),
-      child: Center(
-        child: Icon(
-          resolveMaterialFallbackIcon(materialTitle),
-          size: size * 0.46,
-          color: themeColor,
+    final svgAsset = resolveMaterialSvgAsset(materialTitle);
+
+    Widget buildFallback() {
+      if (svgAsset != null) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: SvgPicture.asset(
+            svgAsset,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          ),
+        );
+      }
+
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: themeColor.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(borderRadius),
         ),
-      ),
-    );
+        child: Center(
+          child: Icon(
+            resolveMaterialFallbackIcon(materialTitle),
+            size: size * 0.46,
+            color: themeColor,
+          ),
+        ),
+      );
+    }
 
     if (!_isHttpUrl(imageUrl)) {
-      return fallback;
+      return buildFallback();
     }
 
     return ClipRRect(
@@ -203,7 +329,7 @@ class HiCodeMaterialIconBox extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallback,
+        errorBuilder: (_, __, ___) => buildFallback(),
       ),
     );
   }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="#FEF2F2"/>
+  <g transform="rotate(45 32 32)">
+    <rect x="14" y="14" width="36" height="36" rx="6" fill="#F05032"/>
+  </g>
+  <!-- Git branch lines & nodes -->
+  <path d="M25 18L39 32M32 25V41" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="25" r="3.8" fill="#FFFFFF"/>
+  <circle cx="32" cy="41" r="3.8" fill="#FFFFFF"/>
+  <circle cx="39" cy="32" r="3.8" fill="#FFFFFF"/>
+</svg>

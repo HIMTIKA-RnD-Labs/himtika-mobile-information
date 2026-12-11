@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="py_blue" x1="14" y1="12" x2="40" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#387EB8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="py_yellow" x1="24" y1="26" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE052"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="#F8FAFC"/>
+  <!-- Blue upper snake -->
+  <path d="M31.8 12C23.5 12 24 15.6 24 15.6V19.6H32.2V21H19.5C19.5 21 14 20.4 14 28.8C14 37.2 18.8 36.9 18.8 36.9H22V32.8C22 32.8 21.8 28 26.7 28H35C35 28 39.5 28.1 39.5 23.6V16.4C39.5 16.4 40.2 12 31.8 12Z" fill="url(#py_blue)"/>
+  <circle cx="27.2" cy="16.2" r="1.8" fill="#FFFFFF"/>
+  <!-- Yellow lower snake -->
+  <path d="M32.2 52C40.5 52 40 48.4 40 48.4V44.4H31.8V43H44.5C44.5 43 50 43.6 50 35.2C50 26.8 45.2 27.1 45.2 27.1H42V31.2C42 31.2 42.2 36 37.3 36H29C29 36 24.5 35.9 24.5 40.4V47.6C24.5 47.6 23.8 52 32.2 52Z" fill="url(#py_yellow)"/>
+  <circle cx="36.8" cy="47.8" r="1.8" fill="#FFFFFF"/>
+</svg>
