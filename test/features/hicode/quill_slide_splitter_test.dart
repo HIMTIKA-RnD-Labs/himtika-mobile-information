@@ -1,0 +1,118 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:himtika_mobile_information/features/hicode/presentation/utils/quill_slide_splitter.dart';
+
+void main() {
+  group('QuillSlideSplitter', () {
+    test('splits V2 chapter into Pengantar + 6 sub-bab slides and strips duplicate header & breadcrumb', () {
+      final delta = <dynamic>[
+        {'insert': 'Chapter 0: Kenalan Dulu dengan Git'},
+        {'insert': '\n', 'attributes': {'header': 1}},
+        {'insert': 'HICODE, Kelas Web Dev, Materi Git dan GitHub'},
+        {'insert': '\n'},
+        {'insert': 'Pernah punya file bernama tugas_final?\n'},
+        {'insert': '0.1 Konsep: Apa Itu Git?'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Git adalah alat pencatat riwayat kode.\n'},
+        {'insert': '0.2 Perjalanan Belajar'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Kita mulai dari dasar.\n'},
+        {'insert': '0.3 Persiapan'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Install Git.\n'},
+        {'insert': '0.4 Contoh Ilustrasi'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'git init'},
+        {'insert': '\n', 'attributes': {'code-block': true}},
+        {'insert': '0.5 Jebakan Umum'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Lupa commit.\n'},
+        {'insert': '0.6 Latihan Mandiri'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Pasang Git dan cek versinya.'},
+        {'insert': '\n', 'attributes': {'list': 'ordered'}},
+      ];
+
+      final slides = QuillSlideSplitter.split(
+        delta,
+        chapterTitle: 'Chapter 0: Kenalan Dulu dengan Git',
+      );
+
+      expect(slides.length, 7);
+      // Slide 0 = Pengantar (without duplicate Chapter 0 header or HICODE breadcrumb)
+      final slide0Text = slides.first.map((op) => op['insert']).join();
+      expect(slide0Text, contains('Pernah punya file bernama tugas_final?'));
+      expect(slide0Text, isNot(contains('HICODE, Kelas Web Dev')));
+      expect(slide0Text, isNot(contains('Chapter 0: Kenalan Dulu dengan Git')));
+
+      // Slide 1 starts with 0.1 heading
+      expect(slides[1].first['insert'], '0.1 Konsep: Apa Itu Git?');
+      expect(slides[1][1]['attributes'], {'header': 2});
+
+      // Last slide starts with 0.6 heading
+      expect(slides.last.first['insert'], '0.6 Latihan Mandiri');
+
+      // Every slide must end with a newline
+      for (final s in slides) {
+        expect(s.isNotEmpty, isTrue);
+        expect((s.last['insert'] as String).endsWith('\n'), isTrue);
+      }
+    });
+
+    test('keeps short Kata Pengantar as a single slide', () {
+      final delta = <dynamic>[
+        {'insert': 'Kata Pengantar'},
+        {'insert': '\n', 'attributes': {'header': 1}},
+        {'insert': 'Selamat datang di kelas Arduino Dasar.\n'},
+        {'insert': 'Mari belajar bersama dari nol.\n'},
+      ];
+
+      final slides = QuillSlideSplitter.split(
+        delta,
+        chapterTitle: 'Kata Pengantar',
+      );
+
+      expect(slides.length, 1);
+      final text = slides.first.map((op) => op['insert']).join();
+      expect(text, contains('Selamat datang di kelas Arduino Dasar.'));
+    });
+
+    test('splits long V1 plain-text chapter without headings and preserves image embeds and code blocks', () {
+      final longPara = 'HTML adalah bahasa markup standar untuk membangun struktur halaman web yang rapi dan semantik di browser modern. ' * 2;
+      final delta = <dynamic>[
+        {'insert': '$longPara\n'},
+        {'insert': '$longPara\n'},
+        {'insert': '$longPara\n'},
+        {'insert': {'image': 'https://example.com/html-diagram.png'}},
+        {'insert': '\n'},
+        {'insert': '<h1>Halo Dunia</h1>'},
+        {'insert': '\n', 'attributes': {'code-block': true}},
+        {'insert': '<p>Paragraf contoh</p>'},
+        {'insert': '\n', 'attributes': {'code-block': true}},
+        {'insert': '$longPara\n'},
+        {'insert': '$longPara\n'},
+        {'insert': '$longPara\n'},
+      ];
+
+      final slides = QuillSlideSplitter.split(delta, chapterTitle: 'Pengantar HTML');
+
+      expect(slides.length, greaterThanOrEqualTo(2));
+      // Image embed must be preserved intact
+      final hasImage = slides.any(
+        (s) => s.any((op) => op['insert'] is Map && (op['insert'] as Map)['image'] == 'https://example.com/html-diagram.png'),
+      );
+      expect(hasImage, isTrue);
+
+      // Both consecutive code-block lines must stay together on the same slide
+      final slidesWithCode = slides.where(
+        (s) => s.any((op) => op['attributes'] is Map && (op['attributes'] as Map)['code-block'] == true),
+      );
+      expect(slidesWithCode.length, 1);
+    });
+
+    test('handles empty input safely without throwing', () {
+      final slides = QuillSlideSplitter.split([]);
+      expect(slides.length, 1);
+      expect((slides.first.last['insert'] as String).endsWith('\n'), isTrue);
+    });
+  });
+}

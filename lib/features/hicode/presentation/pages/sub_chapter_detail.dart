@@ -1,26 +1,25 @@
-import 'dart:async'; // Import Timer
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-// --- Import Quill ---
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill_extensions/flutter_quill_extensions.dart';
-// --------------------
 import 'package:himtika_mobile_information/core/injection_container.dart';
+import 'package:himtika_mobile_information/core/theme/app_colors.dart';
 import 'package:himtika_mobile_information/features/auth/domain/usecases/get_current_user.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/usecases/update_scroll_position.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/sub_chapter_detail/sub_chapter_detail_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/information_screen.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/quiz_screen.dart';
-import 'package:himtika_mobile_information/features/hicode/domain/usecases/update_scroll_position.dart';
-import 'package:himtika_mobile_information/core/theme/app_colors.dart';
+import 'package:himtika_mobile_information/features/hicode/presentation/utils/quill_slide_splitter.dart';
 
 class SubChapterDetailScreen extends StatefulWidget {
   final String subChapterId;
-  final String userName; // 1. TERIMA USERNAME
+  final String userName;
 
   const SubChapterDetailScreen({
-    super.key, 
-    required this.subChapterId, 
-    required this.userName // 2. UPDATE CONSTRUCTOR
+    super.key,
+    required this.subChapterId,
+    required this.userName,
   });
 
   @override
@@ -28,399 +27,679 @@ class SubChapterDetailScreen extends StatefulWidget {
 }
 
 class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
-  final ScrollController _scrollController = ScrollController();
-  Timer? _debounceTimer;
+  final PageController _pageController = PageController();
   final UpdateScrollPosition _updateScrollPosition = sl<UpdateScrollPosition>();
   final GetCurrentUser _getCurrentUser = sl<GetCurrentUser>();
-  String? _currentUserId;
-  double _lastSavedScrollPosition = 0.0;
-  late SubChapterDetailBloc _bloc;
 
-  QuillController? _contentController;
-  bool _isControllerReady = false;
-  // --- Definisikan FocusNode ---
-  final FocusNode _focusNode = FocusNode();
+  late SubChapterDetailBloc _bloc;
+  Timer? _debounceTimer;
+  String? _currentUserId;
+
+  List<QuillController> _slideControllers = [];
+  List<FocusNode> _slideFocusNodes = [];
+  List<ScrollController> _slideScrollControllers = [];
+  int _currentSlide = 0;
+  bool _isSlidesReady = false;
+  bool _isCompletingQuizless = false;
+  int? _lastSyncedSlide;
+  bool _lastSyncedReachedEnd = false;
+  Future<void>? _inFlightSync;
 
   @override
   void initState() {
     super.initState();
     _bloc = context.read<SubChapterDetailBloc>();
     _getCurrentUser().then((user) {
-      if (mounted && user != null) {
+      if (!mounted) return;
+      if (user != null) {
         setState(() {
           _currentUserId = user.id;
         });
         _bloc.add(FetchSubChapterData(
-            subChapterId: widget.subChapterId, userId: _currentUserId!));
-      } else if (mounted) {
-        // Handle jika user tidak ditemukan (meskipun seharusnya tidak terjadi di halaman ini)
+          subChapterId: widget.subChapterId,
+          userId: _currentUserId!,
+        ));
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Error: User tidak ditemukan.'),
-              backgroundColor: Colors.red),
+            content: Text('Error: User tidak ditemukan.'),
+            backgroundColor: Colors.red,
+          ),
         );
-        // Set state ke failure agar UI menampilkan error
         _bloc.add(const FetchSubChapterData(subChapterId: '', userId: ''));
       }
     });
-    _scrollController.addListener(_scrollListener);
   }
 
-  void _initializeContentController(List<dynamic> contentJson) {
-    if (_contentController != null) return;
-    try {
+  void _initializeSlides(
+    List<dynamic> contentJson, {
+    String? chapterTitle,
+    double savedPosition = 0.0,
+  }) {
+    if (_isSlidesReady) return;
+
+    final slideDeltas = QuillSlideSplitter.split(
+      contentJson,
+      chapterTitle: chapterTitle,
+    );
+
+    final controllers = <QuillController>[];
+    final focusNodes = <FocusNode>[];
+    final scrollControllers = <ScrollController>[];
+
+    for (final delta in slideDeltas) {
       Document doc;
-      if (contentJson.isNotEmpty && contentJson is List) {
-        doc = Document.fromJson(contentJson);
-      } else {
-        doc = Document.fromJson([
-          {'insert': 'Konten belum tersedia atau format tidak didukung.\n'}
-        ]);
+      try {
+        doc = Document.fromJson(delta);
+      } catch (e) {
+        doc = Document()
+          ..insert(0, 'Gagal memuat bagian materi ini.\n');
       }
-      _contentController = QuillController(
+      controllers.add(QuillController(
         document: doc,
         selection: const TextSelection.collapsed(offset: 0),
-        readOnly: true, // Set mode baca di constructor controller
-      );
-      if (mounted) {
-        setState(() => _isControllerReady = true);
+        readOnly: true,
+      ));
+      focusNodes.add(FocusNode(canRequestFocus: false));
+      scrollControllers.add(ScrollController());
+    }
+
+    // Resume ke slide terakhir yang tersimpan jika nilainya adalah index slide valid
+    // (Nilai pixel besar dari versi scroll lama aman diabaikan dan mulai dari slide 0).
+    int initialSlide = 0;
+    final candidateIndex = savedPosition.round();
+    if (savedPosition >= 0 &&
+        savedPosition == candidateIndex.toDouble() &&
+        candidateIndex > 0 &&
+        candidateIndex < controllers.length) {
+      initialSlide = candidateIndex;
+    }
+
+    _disposeSlideControllers();
+    _slideControllers = controllers;
+    _slideFocusNodes = focusNodes;
+    _slideScrollControllers = scrollControllers;
+    _currentSlide = initialSlide;
+    _lastSyncedSlide = initialSlide;
+    _lastSyncedReachedEnd = _bloc.state.isQuizUnlocked;
+
+    if (mounted) {
+      setState(() => _isSlidesReady = true);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (initialSlide > 0 && _pageController.hasClients) {
+        _pageController.jumpToPage(initialSlide);
       }
-    } catch (e) {
-      print("Error decoding content for QuillEditor: $e");
-      _contentController = QuillController.basic();
-      _contentController!.readOnly = true;
-      if (mounted) {
-        setState(() => _isControllerReady = true);
-        _contentController!.document.insert(
-            0, 'Gagal memuat konten: Format data tidak valid. \nError: $e');
+      // Jika hanya 1 slide atau resume langsung di slide terakhir -> langsung unlock
+      if (_currentSlide >= _slideControllers.length - 1) {
+        _markLastSlideReached();
       }
+    });
+  }
+
+  Future<void> _syncProgressIfNeeded(int slideIndex, bool reachedEnd) {
+    if (_currentUserId == null) return Future.value();
+    final effectiveReachedEnd =
+        _lastSyncedReachedEnd || _bloc.state.isQuizUnlocked || reachedEnd;
+    if (_lastSyncedSlide == slideIndex &&
+        _lastSyncedReachedEnd == effectiveReachedEnd) {
+      return _inFlightSync ?? Future.value();
+    }
+
+    final prevSlide = _lastSyncedSlide;
+    final prevReachedEnd = _lastSyncedReachedEnd;
+    _lastSyncedSlide = slideIndex;
+    _lastSyncedReachedEnd = effectiveReachedEnd;
+    late final Future<void> trackedFuture;
+    trackedFuture = _updateScrollPosition(
+      widget.subChapterId,
+      slideIndex.toDouble(),
+      effectiveReachedEnd,
+    ).catchError((_) {
+      // Kembalikan state sinkronisasi jika gagal jaringan agar bisa dicoba ulang
+      if (_lastSyncedSlide == slideIndex) {
+        _lastSyncedSlide = prevSlide;
+        _lastSyncedReachedEnd = prevReachedEnd;
+      }
+    }).whenComplete(() {
+      if (identical(_inFlightSync, trackedFuture)) {
+        _inFlightSync = null;
+      }
+    });
+    _inFlightSync = trackedFuture;
+    return trackedFuture;
+  }
+
+  void _markLastSlideReached() {
+    if (!_bloc.state.isQuizUnlocked) {
+      _bloc.add(const QuizManuallyUnlocked());
+    }
+    _syncProgressIfNeeded(_currentSlide, true);
+  }
+
+  void _onPageChanged(int index) {
+    if (!mounted) return;
+    setState(() {
+      _currentSlide = index;
+    });
+
+    final isLastSlide = index >= _slideControllers.length - 1;
+    if (isLastSlide) {
+      _debounceTimer?.cancel();
+      _markLastSlideReached();
+      return;
+    }
+
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) {
+        _syncProgressIfNeeded(_currentSlide, false);
+      }
+    });
+  }
+
+  void _goToPreviousSlide() {
+    if (_currentSlide <= 0 || !_pageController.hasClients) return;
+    _pageController.animateToPage(
+      _currentSlide - 1,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _goToNextSlide() {
+    if (_currentSlide >= _slideControllers.length - 1 ||
+        !_pageController.hasClients) {
+      return;
+    }
+    _pageController.animateToPage(
+      _currentSlide + 1,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _jumpToSlide(int index) {
+    if (index < 0 ||
+        index >= _slideControllers.length ||
+        index == _currentSlide ||
+        !_pageController.hasClients) {
+      return;
+    }
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Future<void> _handleFinalAction(SubChapterDetailState state) async {
+    if (state.isQuizless) {
+      if (_isCompletingQuizless) return;
+      setState(() => _isCompletingQuizless = true);
+      try {
+        await _syncProgressIfNeeded(_currentSlide, true);
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isCompletingQuizless = false);
+        }
+      }
+      return;
+    }
+
+    final quizResult = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => QuizScreen(
+          quizId: widget.subChapterId,
+          chapterTitle: state.title ?? 'Chapter Quiz',
+          userName: widget.userName,
+        ),
+      ),
+    );
+    if (quizResult == true && mounted) {
+      Navigator.of(context).pop(true);
     }
   }
 
-  void _scrollListener() {
-    _lastSavedScrollPosition = _scrollController.offset;
-    if (!_scrollController.hasClients) return;
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final tolerance = 0.95;
-    final bool currentReachedBottom = (maxScroll > 0)
-        ? (_scrollController.position.pixels >= maxScroll * tolerance)
-        : true;
-    final currentBlocState = _bloc.state;
-    // Cek jika Kuis BELUM terbuka
-    if (currentReachedBottom && !currentBlocState.isQuizUnlocked) {
-      _bloc.add(const QuizManuallyUnlocked());
+  void _disposeSlideControllers() {
+    for (final c in _slideControllers) {
+      c.dispose();
     }
-    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    _debounceTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted && _currentUserId != null) {
-        // Kirim status 'hasReachedBottom' yang terbaru (true jika sudah di-unlock)
-        _updateScrollPosition(
-            widget.subChapterId,
-            _lastSavedScrollPosition,
-            currentBlocState.isQuizUnlocked ||
-                currentReachedBottom // Kirim true jika salah satu true
-            );
-      }
-    });
+    for (final f in _slideFocusNodes) {
+      f.dispose();
+    }
+    for (final s in _slideScrollControllers) {
+      s.dispose();
+    }
+    _slideControllers = [];
+    _slideFocusNodes = [];
+    _slideScrollControllers = [];
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_scrollListener);
     _debounceTimer?.cancel();
-    final currentBlocState = _bloc.state;
-    bool finalHasReachedBottom = currentBlocState.isQuizUnlocked;
-    if (_scrollController.hasClients) {
-      final maxScroll = _scrollController.position.maxScrollExtent;
-      final currentReachedBottom = (maxScroll > 0)
-          ? (_scrollController.position.pixels >= maxScroll * 0.95)
-          : true;
-      finalHasReachedBottom = finalHasReachedBottom || currentReachedBottom;
+    if (_currentUserId != null && _isSlidesReady) {
+      final reachedEnd = _bloc.state.isQuizUnlocked ||
+          (_slideControllers.isNotEmpty &&
+              _currentSlide >= _slideControllers.length - 1);
+      _syncProgressIfNeeded(_currentSlide, reachedEnd);
     }
-    if (_currentUserId != null && _lastSavedScrollPosition >= 0) {
-      _updateScrollPosition(
-          widget.subChapterId, _lastSavedScrollPosition, finalHasReachedBottom);
-    }
-    _contentController?.dispose();
-    _scrollController.dispose();
-    _focusNode.dispose();
+    _disposeSlideControllers();
+    _pageController.dispose();
     super.dispose();
   }
 
-  void _jumpToInitialPosition(double position) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        final maxScroll = _scrollController.position.maxScrollExtent;
-        final targetPosition =
-            (position > maxScroll && maxScroll > 0) ? maxScroll : position;
-        if (targetPosition >= 0) {
-          _scrollController.jumpTo(targetPosition);
-        }
-      }
-    });
+  DefaultStyles _buildReaderStyles(BuildContext context) {
+    final baseFont = Theme.of(context).textTheme.bodyMedium?.fontFamily;
+    return DefaultStyles(
+      h1: DefaultTextBlockStyle(
+        TextStyle(
+          fontFamily: baseFont,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF111827),
+          height: 1.3,
+        ),
+        const HorizontalSpacing(0, 0),
+        const VerticalSpacing(4, 12),
+        const VerticalSpacing(0, 0),
+        null,
+      ),
+      h2: DefaultTextBlockStyle(
+        TextStyle(
+          fontFamily: baseFont,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF111827),
+          height: 1.32,
+        ),
+        const HorizontalSpacing(0, 0),
+        const VerticalSpacing(0, 14),
+        const VerticalSpacing(0, 0),
+        null,
+      ),
+      h3: DefaultTextBlockStyle(
+        TextStyle(
+          fontFamily: baseFont,
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: const Color(0xFF1F2937),
+          height: 1.35,
+        ),
+        const HorizontalSpacing(0, 0),
+        const VerticalSpacing(8, 8),
+        const VerticalSpacing(0, 0),
+        null,
+      ),
+      paragraph: DefaultTextBlockStyle(
+        TextStyle(
+          fontFamily: baseFont,
+          fontSize: 15,
+          fontWeight: FontWeight.w400,
+          color: const Color(0xFF222222),
+          height: 1.55,
+        ),
+        const HorizontalSpacing(0, 0),
+        const VerticalSpacing(0, 12),
+        const VerticalSpacing(0, 0),
+        null,
+      ),
+      lists: DefaultListBlockStyle(
+        TextStyle(
+          fontFamily: baseFont,
+          fontSize: 15,
+          fontWeight: FontWeight.w400,
+          color: const Color(0xFF222222),
+          height: 1.5,
+        ),
+        const HorizontalSpacing(0, 0),
+        const VerticalSpacing(2, 6),
+        const VerticalSpacing(0, 4),
+        null,
+        null,
+      ),
+      code: DefaultTextBlockStyle(
+        const TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 13.5,
+          color: Color(0xFF0F172A),
+          height: 1.5,
+        ),
+        const HorizontalSpacing(12, 12),
+        const VerticalSpacing(8, 12),
+        const VerticalSpacing(2, 2),
+        BoxDecoration(
+          color: const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+      ),
+      inlineCode: InlineCodeStyle(
+        style: const TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 13.5,
+          color: Color(0xFF0369A1),
+          backgroundColor: Color(0xFFF0F9FF),
+        ),
+        radius: const Radius.circular(4),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      body: SafeArea(
-        top: false,
-        child: BlocConsumer<SubChapterDetailBloc, SubChapterDetailState>(
-          listener: (context, state) {
-            if (state.status == SubChapterDetailStatus.success) {
-              if (state.contentBlocks is List && _contentController == null) {
-                _initializeContentController(state.contentBlocks);
-              } else if (_contentController == null) {
-                print("Inisialisasi gagal: contentBlocks bukan List.");
-                _initializeContentController([
-                  {'insert': 'Error: Format data tidak valid (bukan List).\n'}
-                ]);
-              }
-              // Hanya lompat jika ini BUKAN load pertama (posisi 0)
-              if (state.lastScrollPosition > 0.0) {
-                _jumpToInitialPosition(state.lastScrollPosition);
-              }
-            } else if (state.status == SubChapterDetailStatus.failure) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                    content: Text(state.errorMessage ?? 'Gagal memuat materi.'),
-                    backgroundColor: Colors.red),
+      backgroundColor: Colors.white,
+      body: BlocConsumer<SubChapterDetailBloc, SubChapterDetailState>(
+        listener: (context, state) {
+          if (state.status == SubChapterDetailStatus.success) {
+            if (!_isSlidesReady) {
+              _initializeSlides(
+                state.contentBlocks,
+                chapterTitle: state.title,
+                savedPosition: state.lastScrollPosition,
               );
             }
-          },
-          builder: (context, state) {
-            if ((state.status == SubChapterDetailStatus.loading ||
-                    state.status == SubChapterDetailStatus.initial) ||
-                _currentUserId == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (state.status == SubChapterDetailStatus.failure) {
-              return Center(
+          } else if (state.status == SubChapterDetailStatus.failure) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage ?? 'Gagal memuat materi.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if ((state.status == SubChapterDetailStatus.loading ||
+                  state.status == SubChapterDetailStatus.initial) ||
+              _currentUserId == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state.status == SubChapterDetailStatus.failure) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(state.errorMessage ?? 'Gagal memuat materi.'),
+                    Text(
+                      state.errorMessage ?? 'Gagal memuat materi.',
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () {
                         if (_currentUserId != null) {
+                          setState(() => _isSlidesReady = false);
                           _bloc.add(FetchSubChapterData(
-                              subChapterId: widget.subChapterId,
-                              userId: _currentUserId!));
+                            subChapterId: widget.subChapterId,
+                            userId: _currentUserId!,
+                          ));
                         }
                       },
                       child: const Text('Coba Lagi'),
-                    )
+                    ),
                   ],
                 ),
-              );
-            }
-            // Jika success, tampilkan konten
-            return Column(
-              children: [
-                _buildBlueHeader(context, state),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 8.0),
-                    child: !_isControllerReady || _contentController == null
-                        ? const Center(child: Text('Memuat konten...'))
-                        : QuillEditor(
-                            controller: _contentController!,
-                            scrollController: _scrollController,
-                            focusNode: _focusNode,
-                            config: QuillEditorConfig(
-                              padding: const EdgeInsets.all(8),
-                              embedBuilders: FlutterQuillEmbeds
-                                  .defaultEditorBuilders(), // Updated for explicit video support
-                            ),
-                          ),
-                  ),
-                ),
-              ],
+              ),
             );
-          },
-        ),
+          }
+
+          return Column(
+            children: [
+              _buildBlueHeader(context, state),
+              Expanded(
+                child: !_isSlidesReady || _slideControllers.isEmpty
+                    ? const Center(child: Text('Memuat konten...'))
+                    : PageView.builder(
+                        controller: _pageController,
+                        itemCount: _slideControllers.length,
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, index) {
+                          return QuillEditor(
+                            controller: _slideControllers[index],
+                            scrollController: _slideScrollControllers[index],
+                            focusNode: _slideFocusNodes[index],
+                            config: QuillEditorConfig(
+                              scrollable: true,
+                              autoFocus: false,
+                              expands: false,
+                              showCursor: false,
+                              padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+                              customStyles: _buildReaderStyles(context),
+                              embedBuilders: FlutterQuillEmbeds
+                                  .defaultEditorBuilders(),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
       ),
       bottomNavigationBar:
           BlocBuilder<SubChapterDetailBloc, SubChapterDetailState>(
         builder: (context, state) {
-          if (state.status != SubChapterDetailStatus.success) {
+          if (state.status != SubChapterDetailStatus.success ||
+              !_isSlidesReady ||
+              _slideControllers.isEmpty) {
             return const SizedBox.shrink();
           }
-          return _buildBottomButton(
-            context, 
-            state, 
-            widget.subChapterId,
-            widget.userName
-        );
+          return _buildBottomBar(context, state);
         },
       ),
     );
   }
 
   Widget _buildBlueHeader(BuildContext context, SubChapterDetailState state) {
+    final totalSlides = _slideControllers.length;
+    final segmentGap = totalSlides > 7 ? 4.0 : 6.0;
+
     return Container(
-      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-      decoration: BoxDecoration(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8),
+      decoration: const BoxDecoration(
         color: AppColors.himfoBlue,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(30),
-          bottomRight: Radius.circular(30),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
         ),
-        image: const DecorationImage(
+        image: DecorationImage(
           image: AssetImage('src/features/hicode/images/pattern_card.png'),
           fit: BoxFit.cover,
-          opacity: 0.5,
+          opacity: 0.25,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildTopIconBar(context),
-          _buildHeaderContent(
-            title: state.title ?? 'Memuat...',
-            readTime: state.readTime ?? '-',
-            quizCount: state.quizCount ?? '-',
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopIconBar(BuildContext context) {
-    // ... (kode ini sama seperti sebelumnya)
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Image.asset('src/features/hicode/materi/kembali.png',
-              width: 32, height: 32, color: Colors.white),
-        ),
-        IconButton(
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const InformationScreen()),
-            );
-          },
-          icon: Image.asset('src/features/hicode/materi/informasi.png',
-              width: 28, height: 28, color: Colors.white),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeaderContent(
-      {required String title,
-      required String readTime,
-      required String quizCount}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Icon(Icons.access_time,
-                  color: Colors.white.withOpacity(0.8), size: 20),
-              const SizedBox(width: 8),
-              Text(readTime,
-                  style: TextStyle(color: Colors.white.withOpacity(0.8))),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(Icons.edit_note,
-                  color: Colors.white.withOpacity(0.8), size: 20),
-              const SizedBox(width: 8),
-              Text(quizCount,
-                  style: TextStyle(color: Colors.white.withOpacity(0.8))),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBottomButton(
-      BuildContext context, SubChapterDetailState state, String chapterId, String userName) {
-    final String chapterTitle = state.title ?? 'Chapter Quiz';
-    final bool isQuizless = state.isQuizless;
-    final bool isUnlocked = state.isQuizUnlocked;
-
-    String buttonText;
-    VoidCallback? onPressedAction;
-
-    if (isQuizless) {
-      // --- BAB HANYA-BACA ---
-      if (isUnlocked) {
-        buttonText = 'Selesai & Lanjutkan';
-        onPressedAction = () {
-          // Langsung pop(true) karena RPC sudah menandai selesai
-          Navigator.of(context).pop(true);
-        };
-      } else {
-        buttonText = 'Scroll ke Bawah untuk Selesai';
-        onPressedAction = null; // Tombol non-aktif
-      }
-    } else {
-      if (isUnlocked) {
-        buttonText = 'Kerjakan Kuis';
-        onPressedAction = () async {
-          final quizResult = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(
-              builder: (_) =>
-                  QuizScreen(
-                    quizId: chapterId, 
-                    chapterTitle: chapterTitle,
-                    userName: userName, // 5. KIRIM KE QUIZSCREEN
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: Image.asset(
+                    'src/features/hicode/materi/kembali.png',
+                    width: 30,
+                    height: 30,
+                    color: Colors.white,
                   ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    state.title ?? 'Memuat...',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const InformationScreen(),
+                      ),
+                    );
+                  },
+                  icon: Image.asset(
+                    'src/features/hicode/materi/informasi.png',
+                    width: 28,
+                    height: 28,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
-          );
-          if (quizResult == true && context.mounted) {
-            Navigator.of(context).pop(true);
-          }
-        };
-      } else {
-        buttonText = 'Scroll ke Bawah untuk Membuka Kuis';
-        onPressedAction = null; // Tombol non-aktif
-      }
-    }
+          ),
+          if (totalSlides > 0) ...[
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+              child: Row(
+                children: List.generate(totalSlides, (index) {
+                  final isActive = index == _currentSlide;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: index < totalSlides - 1 ? segmentGap : 0,
+                      ),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _jumpToSlide(index),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: isActive
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.42),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ] else
+            const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
 
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: ElevatedButton(
-        onPressed: onPressedAction, // <-- Gunakan aksi dinamis
-        style: ElevatedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          backgroundColor: AppColors.himfoBlue,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: Colors.grey.shade400,
-          disabledForegroundColor: Colors.grey.shade700,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        ),
+  Widget _buildBottomBar(BuildContext context, SubChapterDetailState state) {
+    final bool isFirstSlide = _currentSlide == 0;
+    final bool isLastSlide = _currentSlide >= _slideControllers.length - 1;
+
+    final String primaryLabel = !isLastSlide
+        ? 'Lanjut'
+        : (state.isQuizless ? 'Selesai & Lanjutkan' : 'Kerjakan Quiz');
+    final IconData primaryIcon = !isLastSlide
+        ? Icons.arrow_forward
+        : (state.isQuizless
+            ? Icons.check_circle_outline
+            : Icons.edit_outlined);
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        color: Colors.white,
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              buttonText, // <-- Gunakan teks dinamis
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            // Tombol bulat mundur (<): abu-abu nonaktif di Pengantar, biru lembut di sub-bab 1..akhir
+            Material(
+              color: isFirstSlide
+                  ? const Color(0xFFD9D9D9)
+                  : const Color(0xFFE3F0FC),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: isFirstSlide ? null : _goToPreviousSlide,
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 30,
+                    color: isFirstSlide
+                        ? const Color(0xFF6B7280)
+                        : AppColors.himfoBlue,
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(width: 8),
-            if (isUnlocked) // Tampilkan panah jika tombol aktif
-              const Icon(Icons.arrow_forward, color: Colors.white),
+            const SizedBox(width: 16),
+            // Tombol utama: "Lanjut ->" (Pengantar..sebelum akhir) atau "Kerjakan Quiz [pencil]" (sub-bab terakhir)
+            Expanded(
+              child: SizedBox(
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _isCompletingQuizless
+                      ? null
+                      : () {
+                          if (!isLastSlide) {
+                            _goToNextSlide();
+                          } else {
+                            _handleFinalAction(state);
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.himfoBlue,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                  ),
+                  child: _isCompletingQuizless
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              primaryLabel,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(primaryIcon, size: 20, color: Colors.white),
+                          ],
+                        ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
