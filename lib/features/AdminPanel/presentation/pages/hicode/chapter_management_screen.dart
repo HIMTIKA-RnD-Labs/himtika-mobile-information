@@ -123,22 +123,20 @@ class ChapterManagementScreen extends StatelessWidget {
     );
   }
 
-  // Fungsi helper untuk menampilkan dialog
+  // Buka editor Tambah/Edit Chapter sebagai halaman penuh (Full-Screen)
   void _showModifyChapterDialog(BuildContext context, String materialId,
       {HiCodeChapter? chapterToEdit}) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return BlocProvider.value(
-          // Teruskan Bloc yang sudah ada
-          value: BlocProvider.of<ChapterManagementBloc>(context),
+    final bloc = BlocProvider.of<ChapterManagementBloc>(context);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: bloc,
           child: ModifyChapterDialog(
             materialId: materialId,
             chapterToEdit: chapterToEdit,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 

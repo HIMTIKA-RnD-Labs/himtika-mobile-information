@@ -114,5 +114,54 @@ void main() {
       expect(slides.length, 1);
       expect((slides.first.last['insert'] as String).endsWith('\n'), isTrue);
     });
+
+    test('round-trips extractEditableSections and composeEditableSections preserving headings, code, and images', () {
+      final original = <dynamic>[
+        {'insert': 'Chapter 0: Kenalan Dulu dengan Git'},
+        {'insert': '\n', 'attributes': {'header': 1}},
+        {'insert': 'HICODE, Kelas Web Dev, Materi Git dan GitHub'},
+        {'insert': '\n'},
+        {'insert': 'Paragraf pengantar.\n'},
+        {'insert': '0.1 Konsep Dasar'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Penjelasan konsep.\n'},
+        {'insert': {'image': 'https://example.com/diagram.png'}},
+        {'insert': '\n'},
+        {'insert': '0.2 Contoh Kode'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'git init'},
+        {'insert': '\n', 'attributes': {'code-block': true}},
+      ];
+
+      final sections = QuillSlideSplitter.extractEditableSections(
+        original,
+        chapterTitle: 'Chapter 0: Kenalan Dulu dengan Git',
+      );
+      expect(sections.length, 3);
+      expect(sections[0].isIntro, isTrue);
+      expect(sections[1].heading, '0.1 Konsep Dasar');
+      expect(sections[2].heading, '0.2 Contoh Kode');
+
+      final composed = QuillSlideSplitter.composeEditableSections(sections);
+      final readerSlides = QuillSlideSplitter.split(
+        composed,
+        chapterTitle: 'Chapter 0: Kenalan Dulu dengan Git',
+      );
+      expect(readerSlides.length, 3);
+      // Image embed preserved on Slide 1
+      expect(
+        readerSlides[1].any((op) =>
+            op['insert'] is Map &&
+            (op['insert'] as Map)['image'] == 'https://example.com/diagram.png'),
+        isTrue,
+      );
+      // Code block preserved on Slide 2
+      expect(
+        readerSlides[2].any((op) =>
+            op['attributes'] is Map &&
+            (op['attributes'] as Map)['code-block'] == true),
+        isTrue,
+      );
+    });
   });
 }

@@ -1,3 +1,21 @@
+/// Representasi satu slide / sub-bab yang dapat diedit di Admin Panel.
+///
+/// - Jika [heading] kosong, slide tersebut berperan sebagai halaman `Pengantar`.
+/// - Jika [heading] terisi, saat disimpan akan ditulis sebagai `Heading 2`
+///   diikuti isi [bodyDelta], sehingga otomatis tampil sebagai 1 slide terpisah
+///   pada halaman baca mahasiswa (`SubChapterDetailScreen`).
+class EditableSlideSection {
+  final String heading;
+  final List<Map<String, dynamic>> bodyDelta;
+
+  const EditableSlideSection({
+    required this.heading,
+    required this.bodyDelta,
+  });
+
+  bool get isIntro => heading.trim().isEmpty;
+}
+
 /// Utility untuk memecah dokumen Flutter Quill Delta JSON menjadi beberapa
 /// slide / sub-bab secara otomatis tanpa mengubah struktur database Supabase.
 ///
@@ -89,6 +107,146 @@ class QuillSlideSplitter {
       // Fallback paling aman: kembalikan konten asli sebagai 1 slide
       return [_ensureValidDelta(contentJson)];
     }
+  }
+
+  /// Memecah konten chapter Quill Delta menjadi daftar [EditableSlideSection]
+  /// (Pengantar + masing-masing sub-bab `Heading 2`) agar mudah diedit admin
+  /// per slide tanpa mengubah skema database.
+  static List<EditableSlideSection> extractEditableSections(
+    List<dynamic> contentJson, {
+    String? chapterTitle,
+  }) {
+    if (contentJson.isEmpty) {
+      return const [
+        EditableSlideSection(
+          heading: '',
+          bodyDelta: [
+            {'insert': '\n'}
+          ],
+        ),
+      ];
+    }
+
+    final rawLines = _parseIntoLines(contentJson);
+    if (rawLines.isEmpty) {
+      return const [
+        EditableSlideSection(
+          heading: '',
+          bodyDelta: [
+            {'insert': '\n'}
+          ],
+        ),
+      ];
+    }
+
+    final lines = _stripLeadingRedundantLines(rawLines, chapterTitle);
+    final effectiveLines = lines.isNotEmpty ? lines : rawLines;
+
+    final h2Indices = <int>[];
+    for (int i = 0; i < effectiveLines.length; i++) {
+      if (effectiveLines[i].headerLevel == 2 && !effectiveLines[i].isBlank) {
+        h2Indices.add(i);
+      }
+    }
+
+    if (h2Indices.isEmpty) {
+      final cleaned = _trimBlankLines(effectiveLines);
+      return [
+        EditableSlideSection(
+          heading: '',
+          bodyDelta: cleaned.isEmpty
+              ? const [
+                  {'insert': '\n'}
+                ]
+              : _linesToDelta(cleaned),
+        ),
+      ];
+    }
+
+    final sections = <EditableSlideSection>[];
+
+    // Slide Pengantar (konten sebelum H2 pertama, jika ada)
+    if (h2Indices.first > 0) {
+      final introLines = _trimBlankLines(effectiveLines.sublist(0, h2Indices.first));
+      if (introLines.isNotEmpty) {
+        sections.add(EditableSlideSection(
+          heading: '',
+          bodyDelta: _linesToDelta(introLines),
+        ));
+      }
+    }
+
+    // Masing-masing Sub-bab (H2 sebagai judul, baris di bawahnya sebagai body)
+    for (int i = 0; i < h2Indices.length; i++) {
+      final h2Idx = h2Indices[i];
+      final nextIdx =
+          (i + 1 < h2Indices.length) ? h2Indices[i + 1] : effectiveLines.length;
+      final headingText = effectiveLines[h2Idx].plainText.trim();
+      final bodyLines = _trimBlankLines(
+        h2Idx + 1 < nextIdx ? effectiveLines.sublist(h2Idx + 1, nextIdx) : [],
+      );
+      sections.add(EditableSlideSection(
+        heading: headingText,
+        bodyDelta: bodyLines.isEmpty
+            ? const [
+                {'insert': '\n'}
+              ]
+            : _linesToDelta(bodyLines),
+      ));
+    }
+
+    return sections.isNotEmpty
+        ? sections
+        : const [
+            EditableSlideSection(
+              heading: '',
+              bodyDelta: [
+                {'insert': '\n'}
+              ],
+            ),
+          ];
+  }
+
+  /// Menggabungkan kembali daftar [EditableSlideSection] dari Admin Editor
+  /// menjadi 1 Quill Delta JSON yang valid dan siap disimpan ke Supabase.
+  static List<Map<String, dynamic>> composeEditableSections(
+    List<EditableSlideSection> sections,
+  ) {
+    final ops = <Map<String, dynamic>>[];
+
+    for (final section in sections) {
+      final trimmedHeading = section.heading.trim();
+      final parsedBodyLines = _trimBlankLines(_parseIntoLines(section.bodyDelta));
+      final hasBody = parsedBodyLines.isNotEmpty;
+
+      if (trimmedHeading.isEmpty && !hasBody) {
+        continue;
+      }
+
+      if (trimmedHeading.isNotEmpty) {
+        ops.add({'insert': trimmedHeading});
+        ops.add({
+          'insert': '\n',
+          'attributes': {'header': 2},
+        });
+      }
+
+      if (hasBody) {
+        ops.addAll(_linesToDelta(parsedBodyLines));
+      }
+    }
+
+    if (ops.isEmpty) {
+      return [
+        {'insert': '\n'}
+      ];
+    }
+
+    final lastInsert = ops.last['insert'];
+    if (lastInsert is! String || !lastInsert.endsWith('\n')) {
+      ops.add({'insert': '\n'});
+    }
+    return ops;
   }
 
   /// Parsing ops Quill Delta mentah menjadi daftar baris logis (`_QuillLine`).
