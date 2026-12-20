@@ -482,12 +482,15 @@ class _QuizView extends StatelessWidget {
                         fontSize: 18, fontWeight: FontWeight.bold, height: 1.5),
                   ),
                   const SizedBox(height: 24),
-                  ...currentQuestion.options.map((option) {
+                  ...currentQuestion.options.asMap().entries.map((entry) {
+                    final optIndex = entry.key;
+                    final option = entry.value;
+                    final optionLetter = String.fromCharCode(65 + optIndex);
                     final isSelected =
                         state.selectedAnswers[state.currentQuestionIndex] ==
                             option.id;
                     return _OptionTile(
-                      optionKey: '',
+                      optionKey: optionLetter,
                       optionText: option.optionText,
                       imageUrl: option.imageUrl,
                       isSelected: isSelected,
@@ -656,7 +659,7 @@ class _QuizView extends StatelessWidget {
   }
 }
 
-// --- WIDGET UNTUK PROGRESS INDICATOR ---
+// --- WIDGET UNTUK PROGRESS INDICATOR (QUIZ V2) ---
 class _ProgressIndicator extends StatelessWidget {
   final int currentIndex;
   final int total;
@@ -665,75 +668,61 @@ class _ProgressIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tentukan lebar total untuk progress bar
-    const double totalBarWidth = 100.0;
-
-    // Hitung lebar untuk bagian biru (progres)
-    final double progressWidth = (totalBarWidth / total) * (currentIndex + 1);
-
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      // 1. Bungkus semuanya dengan Column
-      child: Column(
-        children: [
-          // Baris yang berisi lingkaran nomor (kode Anda sebelumnya)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(total, (index) {
-              return Container(
-                width: 32,
-                height: 32,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: index == currentIndex
-                      ? Colors.blue
-                      : Colors.grey.shade300,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    '${index + 1}',
-                    style: TextStyle(
-                      color: index == currentIndex ? Colors.white : Colors.grey,
-                      fontWeight: FontWeight.bold,
+      padding: const EdgeInsets.symmetric(horizontal: 20.0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(total, (index) {
+            final isActive = index == currentIndex;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 34,
+                  height: 34,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? const Color(0xFF1A82E2)
+                        : const Color(0xFFD0D5DD),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${index + 1}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
-              );
-            }),
-          ),
-          const SizedBox(height: 8), // Jarak antara nomor dan garis
-
-          // 2. Buat progress bar menggunakan Stack
-          Stack(
-            children: [
-              // Garis latar belakang (abu-abu)
-              Container(
-                width: totalBarWidth,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
+                const SizedBox(height: 10),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 46,
+                  height: 2.5,
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? AppColors.himfoBlue
+                        : const Color(0xFFE5E7EB),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              // Garis progres (biru)
-              Container(
-                width: progressWidth, // Lebar dinamis sesuai progres
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.blue,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            );
+          }),
+        ),
       ),
     );
   }
 }
 
-// --- WIDGET UNTUK PILIHAN JAWABAN ---
+// --- WIDGET UNTUK PILIHAN JAWABAN (QUIZ V2: TANPA BORDER KOTAK) ---
 class _OptionTile extends StatelessWidget {
   final String optionKey;
   final String optionText;
@@ -741,97 +730,106 @@ class _OptionTile extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _OptionTile(
-      {required this.optionKey,
-      required this.optionText,
-      this.imageUrl,
-      required this.isSelected,
-      required this.onTap});
+  const _OptionTile({
+    required this.optionKey,
+    required this.optionText,
+    this.imageUrl,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
+      padding: const EdgeInsets.only(bottom: 14.0),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color:
-                isSelected ? Colors.blue.withOpacity(0.1) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected ? Colors.blue : Colors.grey.shade300,
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
           child: Row(
             crossAxisAlignment:
-                CrossAxisAlignment.start, // Align top jika ada gambar
+                hasImage ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
-              // --- Lingkaran Pilihan ---
-              Container(
-                margin: const EdgeInsets.only(
-                    top: 4), // Sedikit ke bawah agar sejajar teks
-                width: 24,
-                height: 24,
+              // Lingkaran Huruf A / B / C / D / E
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: hasImage ? const EdgeInsets.only(top: 2) : EdgeInsets.zero,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.blue : Colors.grey.shade200,
+                  color: isSelected
+                      ? const Color(0xFF1A82E2)
+                      : const Color(0xFFD0D5DD),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: Text(
                     optionKey,
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color:
-                            isSelected ? Colors.white : Colors.grey.shade700),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 16),
-              // --- Konten Opsi (Teks + Gambar) ---
+              // Konten Opsi (Gambar opsional + Teks)
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Tampilkan Gambar jika ada
-                    if (imageUrl != null && imageUrl!.isNotEmpty)
+                    if (hasImage)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: ClipRRect(
-                          // Clip gambar agar rounded
                           borderRadius: BorderRadius.circular(8),
-                          // 4. BUNGKUS DENGAN GESTUREDETECTOR (GAMBAR OPSI)
                           child: GestureDetector(
                             onTap: () => _showZoomableImage(context, imageUrl!),
                             child: Image.network(
-                              // Gunakan URL optimasi yang sudah kita buat
-                              ImageOptimizer.getOptimizedUrl(imageUrl,
-                                  width: 600, quality: 75),
-                              height: 100, // Atur tinggi gambar opsi
+                              ImageOptimizer.getOptimizedUrl(
+                                imageUrl,
+                                width: 600,
+                                quality: 75,
+                              ),
+                              height: 100,
                               width: double.infinity,
                               fit: BoxFit.contain,
                               loadingBuilder: (context, child, progress) {
                                 if (progress == null) return child;
                                 return const SizedBox(
-                                    height: 100,
-                                    child: Center(
-                                        child: CircularProgressIndicator()));
+                                  height: 100,
+                                  child: Center(
+                                      child: CircularProgressIndicator()),
+                                );
                               },
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
-                                    height: 100,
-                                    color: Colors.grey[200],
-                                    child: const Center(
-                                        child: Icon(Icons.broken_image)));
+                                  height: 100,
+                                  color: Colors.grey[200],
+                                  child: const Center(
+                                      child: Icon(Icons.broken_image)),
+                                );
                               },
                             ),
                           ),
                         ),
                       ),
-                    // Tampilkan Teks Opsi
-                    Text(optionText),
+                    Text(
+                      optionText,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.45,
+                        fontWeight:
+                            isSelected ? FontWeight.w500 : FontWeight.w400,
+                        color: isSelected
+                            ? const Color(0xFF1A82E2)
+                            : const Color(0xFF374151),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -843,84 +841,110 @@ class _OptionTile extends StatelessWidget {
   }
 }
 
-// --- WIDGET UNTUK NAVIGASI BAWAH ---
+// --- WIDGET UNTUK NAVIGASI BAWAH (QUIZ V2) ---
 class _BottomNavBar extends StatelessWidget {
   final QuizState state;
-  final bool isFinalExam; // Tambahkan parameter ini
+  final bool isFinalExam;
 
-  const _BottomNavBar(
-      {required this.state, this.isFinalExam = false}); // Beri nilai default
+  const _BottomNavBar({required this.state, this.isFinalExam = false});
 
   @override
   Widget build(BuildContext context) {
     final isFirstQuestion = state.currentQuestionIndex == 0;
     final isLastQuestion =
         state.currentQuestionIndex == state.questions.length - 1;
+    final isSubmitting = state.status == QuizStatus.submitting;
 
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 2,
-            blurRadius: 5,
-          )
-        ],
-      ),
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Tombol Kembali
-          IconButton(
-            onPressed: isFirstQuestion
-                ? null // Nonaktifkan jika soal pertama
-                : () => context.read<QuizBloc>().add(PreviousQuestion()),
-            icon: const Icon(Icons.arrow_back_ios_new),
-            color: isFirstQuestion ? Colors.grey.shade300 : Colors.blue,
-          ),
-          // Tombol Submit
-          ElevatedButton(
-            onPressed: (state.status == QuizStatus.submitting)
-                ? null
-                : () async {
-                    // Disable saat submitting
-                    // Panggil dialog dan tunggu hasilnya
-                    final bool? shouldSubmit =
-                        await _showSubmitConfirmationDialog(context);
-
-                    // Jika pengguna memilih "Submit" (true)
-                    if (shouldSubmit == true && context.mounted) {
-                      // Tambah cek context.mounted
-                      context.read<QuizBloc>().add(SubmitQuiz());
-                    }
-                  },
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-              side: const BorderSide(color: Colors.blue),
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.blue,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30)),
+          // Tombol bulat mundur (<)
+          Material(
+            color: isFirstQuestion
+                ? const Color(0xFFD9D9D9)
+                : const Color(0xFFE3F0FC),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: isFirstQuestion || isSubmitting
+                  ? null
+                  : () => context.read<QuizBloc>().add(PreviousQuestion()),
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: Icon(
+                  Icons.chevron_left_rounded,
+                  size: 30,
+                  color: isFirstQuestion
+                      ? const Color(0xFF6B7280)
+                      : AppColors.himfoBlue,
+                ),
+              ),
             ),
-            // Gunakan teks "Submit" saja
-            child: (state.status == QuizStatus.submitting)
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ))
-                : const Text('Submit'),
           ),
-          // Tombol Lanjut
-          IconButton(
-            onPressed: isLastQuestion
-                ? null // Nonaktifkan jika soal terakhir
-                : () => context.read<QuizBloc>().add(NextQuestion()),
-            icon: const Icon(Icons.arrow_forward_ios),
-            color: isLastQuestion ? Colors.grey.shade300 : Colors.blue,
+          const SizedBox(width: 16),
+          // Tombol utama: "Lanjut ->" atau "Kirim Jawaban" (tanpa centang)
+          Expanded(
+            child: SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: isSubmitting
+                    ? null
+                    : () async {
+                        if (!isLastQuestion) {
+                          context.read<QuizBloc>().add(NextQuestion());
+                        } else {
+                          final bool? shouldSubmit =
+                              await _showSubmitConfirmationDialog(context);
+                          if (shouldSubmit == true && context.mounted) {
+                            context.read<QuizBloc>().add(SubmitQuiz());
+                          }
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.himfoBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                ),
+                child: isSubmitting
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : !isLastQuestion
+                        ? const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Lanjut',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward,
+                                  size: 20, color: Colors.white),
+                            ],
+                          )
+                        : const Text(
+                            'Kirim Jawaban',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+              ),
+            ),
           ),
         ],
       ),
@@ -1204,16 +1228,17 @@ class __FinalExamViewState extends State<_FinalExamView>
                             height: 1.5),
                       ),
                       const SizedBox(height: 24),
-                      ...currentQuestion.options.map((option) {
+                      ...currentQuestion.options.asMap().entries.map((entry) {
+                        final optIndex = entry.key;
+                        final option = entry.value;
+                        final optionLetter = String.fromCharCode(65 + optIndex);
                         final isSelected = widget.state.selectedAnswers[
                                 widget.state.currentQuestionIndex] ==
                             option.id;
                         return _OptionTile(
-                          // Menggunakan kembali widget _OptionTile
-                          optionKey: '',
+                          optionKey: optionLetter,
                           optionText: option.optionText,
-                          imageUrl:
-                              option.imageUrl, // _OptionTile sudah di-update
+                          imageUrl: option.imageUrl,
                           isSelected: isSelected,
                           onTap: () {
                             context.read<QuizBloc>().add(AnswerSelected(
