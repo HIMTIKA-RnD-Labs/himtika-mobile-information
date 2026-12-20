@@ -1,9 +1,6 @@
-/// Representasi satu slide / sub-bab yang dapat diedit di Admin Panel.
-///
-/// - Jika [heading] kosong, slide tersebut berperan sebagai halaman `Pengantar`.
-/// - Jika [heading] terisi, saat disimpan akan ditulis sebagai `Heading 2`
-///   diikuti isi [bodyDelta], sehingga otomatis tampil sebagai 1 slide terpisah
-///   pada halaman baca mahasiswa (`SubChapterDetailScreen`).
+/// Model satu bagian slide/sub-bab yang dipakai saat mengedit chapter di Admin Panel.
+/// Jika [heading] kosong, bagian ini dianggap sebagai slide Pengantar; jika terisi,
+/// akan disimpan sebagai `Heading 2` diikuti konten [bodyDelta].
 class EditableSlideSection {
   final String heading;
   final List<Map<String, dynamic>> bodyDelta;
@@ -16,17 +13,8 @@ class EditableSlideSection {
   bool get isIntro => heading.trim().isEmpty;
 }
 
-/// Utility untuk memecah dokumen Flutter Quill Delta JSON menjadi beberapa
-/// slide / sub-bab secara otomatis tanpa mengubah struktur database Supabase.
-///
-/// Prioritas pemecahan:
-/// 1. Memecah pada setiap `header: 2` (cocok untuk semua materi V2: Pengantar +
-///    Sub-bab 0.1–0.6, serta Data Science 2–6).
-/// 2. Jika tidak ada `header: 2`, memecah pada `header: 1` atau `header: 3`
-///    jika tersedia minimal 2 sub-judul.
-/// 3. Jika tidak ada heading sama sekali dan konten panjang (mis. materi V1
-///    HTML/CSS/JS/C++), mengelompokkan paragraf secara rapi menjadi beberapa
-///    slide yang nyaman dibaca tanpa memutus blok kode atau daftar bullet.
+/// Mengonversi dokumen Quill Delta JSON menjadi daftar slide baca dan
+/// sebaliknya (ekstrak & gabung sub-bab untuk editor admin).
 class QuillSlideSplitter {
   QuillSlideSplitter._();
 
@@ -35,8 +23,9 @@ class QuillSlideSplitter {
   static const int _targetSlideChars = 550;
   static const int _maxFallbackSlides = 8;
 
-  /// Mengembalikan daftar slide, di mana tiap slide adalah Quill Delta JSON
-  /// (`List<Map<String, dynamic>>`) yang valid dan selalu diakhiri `\n`.
+  /// Memecah konten Quill Delta dari database menjadi daftar slide untuk halaman baca.
+  /// Urutan aturan pemecahan: `Heading 2` -> `Heading 1/3` (minimal 2 heading) ->
+  /// pengelompokan paragraf jika teks panjang tanpa heading -> 1 slide utuh jika pendek.
   static List<List<Map<String, dynamic>>> split(
     List<dynamic> contentJson, {
     String? chapterTitle,
@@ -62,7 +51,6 @@ class QuillSlideSplitter {
       final lines = _stripLeadingRedundantLines(rawLines, chapterTitle);
       final effectiveLines = lines.isNotEmpty ? lines : rawLines;
 
-      // 1. Cek jumlah Heading 2 (format utama semua materi HiCode V2)
       final h2Indices = <int>[];
       for (int i = 0; i < effectiveLines.length; i++) {
         if (effectiveLines[i].headerLevel == 2 && !effectiveLines[i].isBlank) {
@@ -75,7 +63,6 @@ class QuillSlideSplitter {
         if (slides.isNotEmpty) return slides;
       }
 
-      // 2. Fallback: Heading 1 atau Heading 3 (jika ada >= 2 heading)
       final altHeadingIndices = <int>[];
       for (int i = 0; i < effectiveLines.length; i++) {
         final h = effectiveLines[i].headerLevel;
@@ -89,7 +76,6 @@ class QuillSlideSplitter {
         if (slides.isNotEmpty) return slides;
       }
 
-      // 3. Fallback cerdas untuk materi panjang tanpa heading (mis. materi V1)
       final nonBlankLines = effectiveLines.where((l) => !l.isBlank).toList();
       final totalChars =
           nonBlankLines.fold<int>(0, (sum, l) => sum + l.plainText.length);
@@ -100,18 +86,16 @@ class QuillSlideSplitter {
         if (slides.isNotEmpty) return slides;
       }
 
-      // 4. Materi singkat (mis. Kata Pengantar) -> 1 slide utuh
       final singleSlide = _linesToDelta(_trimBlankLines(effectiveLines));
       return [singleSlide];
     } catch (_) {
-      // Fallback paling aman: kembalikan konten asli sebagai 1 slide
       return [_ensureValidDelta(contentJson)];
     }
   }
 
-  /// Memecah konten chapter Quill Delta menjadi daftar [EditableSlideSection]
-  /// (Pengantar + masing-masing sub-bab `Heading 2`) agar mudah diedit admin
-  /// per slide tanpa mengubah skema database.
+  /// Memecah Quill Delta chapter menjadi daftar [EditableSlideSection] berdasarkan
+  /// `Heading 2`: konten sebelum H2 pertama menjadi Pengantar, dan setiap H2 beserta
+  /// baris di bawahnya menjadi satu sub-bab terpisah di editor admin.
   static List<EditableSlideSection> extractEditableSections(
     List<dynamic> contentJson, {
     String? chapterTitle,
@@ -165,7 +149,6 @@ class QuillSlideSplitter {
 
     final sections = <EditableSlideSection>[];
 
-    // Slide Pengantar (konten sebelum H2 pertama, jika ada)
     if (h2Indices.first > 0) {
       final introLines = _trimBlankLines(effectiveLines.sublist(0, h2Indices.first));
       if (introLines.isNotEmpty) {
@@ -176,7 +159,6 @@ class QuillSlideSplitter {
       }
     }
 
-    // Masing-masing Sub-bab (H2 sebagai judul, baris di bawahnya sebagai body)
     for (int i = 0; i < h2Indices.length; i++) {
       final h2Idx = h2Indices[i];
       final nextIdx =
@@ -207,8 +189,9 @@ class QuillSlideSplitter {
           ];
   }
 
-  /// Menggabungkan kembali daftar [EditableSlideSection] dari Admin Editor
-  /// menjadi 1 Quill Delta JSON yang valid dan siap disimpan ke Supabase.
+  /// Menggabungkan daftar [EditableSlideSection] dari form admin kembali menjadi
+  /// satu Quill Delta JSON dengan menyisipkan setiap judul sub-bab sebagai `header: 2`
+  /// sebelum isi paragraf/kode/gambarnya, lalu memastikan diakhiri `\n`.
   static List<Map<String, dynamic>> composeEditableSections(
     List<EditableSlideSection> sections,
   ) {
@@ -249,7 +232,9 @@ class QuillSlideSplitter {
     return ops;
   }
 
-  /// Parsing ops Quill Delta mentah menjadi daftar baris logis (`_QuillLine`).
+  /// Memisahkan array op Quill Delta mentah menjadi baris-baris logis (`_QuillLine`)
+  /// dengan memisahkan atribut inline (bold/italic/code) dari atribut blok pada `\n`
+  /// serta menjaga embed gambar/video tetap utuh.
   static List<_QuillLine> _parseIntoLines(List<dynamic> contentJson) {
     final lines = <_QuillLine>[];
     var currentInlineOps = <Map<String, dynamic>>[];
@@ -272,12 +257,10 @@ class QuillSlideSplitter {
           for (int i = 0; i < parts.length; i++) {
             final segment = parts[i];
             if (segment.isNotEmpty) {
-              // Atribut inline untuk teks sebelum '\n' (bukan atribut blok)
               final inlineAttrs = _extractInlineAttributes(attrs);
               currentInlineOps.add(_makeOp(segment, inlineAttrs));
             }
             if (i < parts.length - 1) {
-              // Akhiri baris dengan '\n' + atribut bloknya
               final blockAttrs = _extractBlockAttributes(attrs);
               lines.add(_QuillLine(
                 inlineOps: List<Map<String, dynamic>>.from(currentInlineOps),
@@ -288,7 +271,6 @@ class QuillSlideSplitter {
           }
         }
       } else if (insert is Map) {
-        // Embed (image, video, dll.) disimpan utuh di dalam baris saat ini
         currentInlineOps.add(_makeOp(Map<String, dynamic>.from(insert), attrs));
       }
     }
@@ -303,15 +285,14 @@ class QuillSlideSplitter {
     return lines;
   }
 
-  /// Menghapus baris judul chapter duplikat di awal dokumen (karena sudah tampil
-  /// di header biru) dan baris metadata internal `"HICODE, Kelas ..."`.
+  /// Membuang baris `Heading 1` di awal konten jika sama dengan [chapterTitle]
+  /// serta baris metadata `HICODE, Kelas ...` agar judul tidak tampil dobel di bawah header.
   static List<_QuillLine> _stripLeadingRedundantLines(
     List<_QuillLine> lines,
     String? chapterTitle,
   ) {
     var start = 0;
 
-    // Lewati baris kosong di paling atas
     while (start < lines.length && lines[start].isBlank) {
       start++;
     }
@@ -320,7 +301,6 @@ class QuillSlideSplitter {
     final chapterPrefixRe = RegExp(r'^chapter\s+\d+\s*[:—–-]', caseSensitive: false);
     final breadcrumbRe = RegExp(r'^hicode\s*,\s*kelas\s+', caseSensitive: false);
 
-    // Cek hingga 2 baris teratas untuk judul duplikat & breadcrumb
     for (int step = 0; step < 2 && start < lines.length; step++) {
       final line = lines[start];
       final text = line.plainText.trim();
@@ -346,13 +326,13 @@ class QuillSlideSplitter {
     return lines.sublist(start);
   }
 
+  /// Memotong daftar baris menjadi beberapa kelompok berdasarkan daftar indeks pemisah [splitIndices].
   static List<List<_QuillLine>> _splitAtIndices(
     List<_QuillLine> lines,
     List<int> splitIndices,
   ) {
     final groups = <List<_QuillLine>>[];
 
-    // Pengantar (konten sebelum sub-bab pertama)
     if (splitIndices.first > 0) {
       final intro = _trimBlankLines(lines.sublist(0, splitIndices.first));
       if (intro.isNotEmpty) {
@@ -374,13 +354,13 @@ class QuillSlideSplitter {
     return groups;
   }
 
-  /// Mengelompokkan baris panjang tanpa heading menjadi beberapa slide seimbang
-  /// tanpa memecah blok kode atau daftar bullet yang berurutan.
+  /// Mengelompokkan baris teks panjang tanpa heading menjadi beberapa slide dengan
+  /// target panjang karakter seimbang, sambil menjaga blok kode dan daftar bullet
+  /// yang berurutan tetap berada pada slide yang sama.
   static List<List<_QuillLine>> _groupLongPlainLines(List<_QuillLine> lines) {
     final trimmed = _trimBlankLines(lines);
     if (trimmed.isEmpty) return [];
 
-    // Pertama, satukan blok atomik (code-block berturut-turut, list berturut-turut)
     final chunks = <List<_QuillLine>>[];
     int i = 0;
     while (i < trimmed.length) {

@@ -71,6 +71,8 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     });
   }
 
+  /// Menginisialisasi controller Quill untuk tiap slide dari hasil pemecahan konten,
+  /// lalu memulihkan posisi slide terakhir yang tersimpan jika indeksnya valid.
   void _initializeSlides(
     List<dynamic> contentJson, {
     String? chapterTitle,
@@ -104,8 +106,6 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
       scrollControllers.add(ScrollController());
     }
 
-    // Resume ke slide terakhir yang tersimpan jika nilainya adalah index slide valid
-    // (Nilai pixel besar dari versi scroll lama aman diabaikan dan mulai dari slide 0).
     int initialSlide = 0;
     final candidateIndex = savedPosition.round();
     if (savedPosition >= 0 &&
@@ -132,13 +132,15 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
       if (initialSlide > 0 && _pageController.hasClients) {
         _pageController.jumpToPage(initialSlide);
       }
-      // Jika hanya 1 slide atau resume langsung di slide terakhir -> langsung unlock
       if (_currentSlide >= _slideControllers.length - 1) {
         _markLastSlideReached();
       }
     });
   }
 
+  /// Menyimpan indeks slide dan status selesai baca ke Supabase hanya jika nilainya
+  /// berubah dari sinkronisasi terakhir, dan mengembalikan state jika request gagal
+  /// agar bisa dicoba ulang.
   Future<void> _syncProgressIfNeeded(int slideIndex, bool reachedEnd) {
     if (_currentUserId == null) return Future.value();
     final effectiveReachedEnd =
@@ -158,7 +160,6 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
       slideIndex.toDouble(),
       effectiveReachedEnd,
     ).catchError((_) {
-      // Kembalikan state sinkronisasi jika gagal jaringan agar bisa dicoba ulang
       if (_lastSyncedSlide == slideIndex) {
         _lastSyncedSlide = prevSlide;
         _lastSyncedReachedEnd = prevReachedEnd;
@@ -172,6 +173,8 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     return trackedFuture;
   }
 
+  /// Membuka status kuis di BLoC dan mengirim progres selesai baca ke Supabase
+  /// saat user mencapai slide terakhir.
   void _markLastSlideReached() {
     if (!_bloc.state.isQuizUnlocked) {
       _bloc.add(const QuizManuallyUnlocked());
@@ -179,6 +182,8 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     _syncProgressIfNeeded(_currentSlide, true);
   }
 
+  /// Memperbarui indeks slide aktif saat halaman digeser, langsung menyimpan jika
+  /// mencapai slide terakhir atau menunda 1,2 detik (debounce) untuk slide tengah.
   void _onPageChanged(int index) {
     if (!mounted) return;
     setState(() {
@@ -200,6 +205,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     });
   }
 
+  /// Menggeser tampilan baca ke slide sebelumnya jika tidak berada di slide pertama.
   void _goToPreviousSlide() {
     if (_currentSlide <= 0 || !_pageController.hasClients) return;
     _pageController.animateToPage(
@@ -209,6 +215,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     );
   }
 
+  /// Menggeser tampilan baca ke slide berikutnya jika belum di slide terakhir.
   void _goToNextSlide() {
     if (_currentSlide >= _slideControllers.length - 1 ||
         !_pageController.hasClients) {
@@ -221,6 +228,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     );
   }
 
+  /// Melompat langsung ke slide dengan indeks [index] saat segmen progress bar ditekan.
   void _jumpToSlide(int index) {
     if (index < 0 ||
         index >= _slideControllers.length ||
@@ -235,6 +243,8 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     );
   }
 
+  /// Menjalankan aksi tombol akhir pada slide terakhir: menyimpan progres lalu
+  /// menutup halaman untuk chapter hanya-baca, atau membuka halaman kuis chapter.
   Future<void> _handleFinalAction(SubChapterDetailState state) async {
     if (state.isQuizless) {
       if (_isCompletingQuizless) return;
@@ -609,6 +619,8 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     );
   }
 
+  /// Membangun bar navigasi bawah yang memuat tombol mundur slide dan tombol utama
+  /// (`Lanjut`, `Kerjakan Quiz`, atau `Selesai & Lanjutkan` pada slide terakhir).
   Widget _buildBottomBar(BuildContext context, SubChapterDetailState state) {
     final bool isFirstSlide = _currentSlide == 0;
     final bool isLastSlide = _currentSlide >= _slideControllers.length - 1;
@@ -629,7 +641,6 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
         child: Row(
           children: [
-            // Tombol bulat mundur (<): abu-abu nonaktif di Pengantar, biru lembut di sub-bab 1..akhir
             Material(
               color: isFirstSlide
                   ? const Color(0xFFD9D9D9)
@@ -652,7 +663,6 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
               ),
             ),
             const SizedBox(width: 16),
-            // Tombol utama: "Lanjut ->" (Pengantar..sebelum akhir) atau "Kerjakan Quiz [pencil]" (sub-bab terakhir)
             Expanded(
               child: SizedBox(
                 height: 52,

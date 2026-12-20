@@ -13,11 +13,9 @@ import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc
 import 'package:himtika_mobile_information/features/hicode/presentation/utils/quill_slide_splitter.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Halaman penuh (Full-Screen) untuk Tambah & Edit Chapter HiCode di Admin Panel.
-///
-/// Konten chapter diedit per slide / sub-bab (Pengantar + Sub-bab 1..N) lalu
-/// digabung otomatis menjadi 1 Quill Delta JSON yang kompatibel 100% dengan
-/// database Supabase dan tampilan slide mahasiswa (`SubChapterDetailScreen`).
+/// Halaman penuh untuk menambah atau mengubah chapter HiCode pada Admin Panel.
+/// Konten dikelola per slide/sub-bab lalu digabung menjadi satu Quill Delta JSON
+/// sebelum dikirim ke `ChapterManagementBloc`.
 class ModifyChapterDialog extends StatefulWidget {
   final String materialId;
   final HiCodeChapter? chapterToEdit;
@@ -81,7 +79,6 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
       _readTimeController.text =
           widget.chapterToEdit!.estimatedReadTime?.toString() ?? '';
       _isQuizless = widget.chapterToEdit!.isQuizless;
-      // Saat edit, pengaturan dilipat agar area editor langsung luas
       _isSettingsExpanded = false;
     } else {
       _readTimeController.text = '3';
@@ -94,6 +91,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     _initializeSlides();
   }
 
+  /// Menandai form memiliki perubahan yang belum disimpan agar dialog konfirmasi
+  /// muncul saat admin menekan tombol kembali.
   void _markDirty() {
     if (_isInitializing || _hasUnsavedChanges) return;
     if (mounted) {
@@ -101,6 +100,9 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     }
   }
 
+  /// Membaca konten chapter lama (jika mode edit) lalu memecahnya lewat
+  /// `QuillSlideSplitter.extractEditableSections` ke dalam daftar editor per slide.
+  /// Jika parsing gagal saat edit, tombol simpan dikunci agar data asli tidak tertimpa.
   void _initializeSlides() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
@@ -123,7 +125,6 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
             ];
           }
         } else {
-          // Chapter baru: mulai dengan Pengantar + 1 Sub-bab contoh kosong
           sections = const [
             EditableSlideSection(
               heading: '',
@@ -170,6 +171,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     });
   }
 
+  /// Membuat satu instance editor slide beserta controller judul, Quill, focus,
+  /// dan scroll, lalu memasang listener perubahan.
   _SlideEditorItem _createSlideItem({
     required String heading,
     required List<Map<String, dynamic>> deltaJson,
@@ -216,6 +219,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
           ? _slideItems[_activeSlideIndex]
           : null;
 
+  /// Mengambil seluruh judul sub-bab dan konten Quill Delta dari tiap slide aktif
+  /// untuk digabung saat preview atau penyimpanan ke Supabase.
   List<EditableSlideSection> _collectCurrentSections() {
     return _slideItems.map((item) {
       final rawOps = item.quillController.document.toDelta().toJson();
@@ -230,6 +235,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     }).toList();
   }
 
+  /// Menambahkan satu slide sub-bab baru di urutan paling akhir, memindah fokus
+  /// ke slide tersebut, dan menggulir bar chip ke kanan.
   void _addSubBab() {
     final newItem = _createSlideItem(
       heading: '',
@@ -254,6 +261,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     });
   }
 
+  /// Menggeser posisi slide aktif sebanyak [delta] (-1 ke kiri, +1 ke kanan)
+  /// untuk mengatur urutan tampil di halaman baca mahasiswa.
   void _moveActiveSlide(int delta) {
     final target = _activeSlideIndex + delta;
     if (target < 0 || target >= _slideItems.length) return;
@@ -265,6 +274,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     });
   }
 
+  /// Menampilkan konfirmasi penghapusan slide aktif lalu membuang controller-nya
+  /// jika disetujui admin (minimal 1 slide harus selalu tersisa).
   Future<void> _confirmDeleteActiveSlide() async {
     if (_slideItems.length <= 1) return;
     final currentLabel = _slideChipLabel(_activeSlideIndex);
@@ -312,7 +323,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     return '${heading.substring(0, 17)}…';
   }
 
-  // --- Kompresi Gambar ---
+  /// Mengompres gambar dari galeri ke resolusi maksimal lebar 1080px dengan kualitas
+  /// 75% dan menyimpannya ke direktori sementara sebelum diunggah ke Supabase Storage.
   Future<File?> _compressImage(XFile imageFile) async {
     final filePath = imageFile.path;
     final fileName = filePath.split(RegExp(r'[/\\]')).last;
@@ -343,7 +355,10 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     return null;
   }
 
-  // --- Upload & Insert Gambar ---
+  /// Alur penyimpanan gambar ke dalam slide aktif: memilih foto dari galeri,
+  /// memvalidasi ukuran maksimal 5 MB, mengompres gambar, mengunggah file ke
+  /// bucket Supabase Storage (`materi_konten`), lalu menyisipkan URL hasilnya
+  /// sebagai `BlockEmbed.image` tepat di posisi kursor editor.
   Future<void> _insertImage() async {
     final active = _activeItem;
     if (active == null || _isUploadingMedia) return;
@@ -352,7 +367,7 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     if (pickedFile == null) return;
 
     final fileSize = await pickedFile.length();
-    const maxSizeInBytes = 5 * 1024 * 1024; // 5 MB
+    const maxSizeInBytes = 5 * 1024 * 1024;
     if (fileSize > maxSizeInBytes) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -412,7 +427,10 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     }
   }
 
-  // --- Upload & Insert Video ---
+  /// Alur penyimpanan video ke dalam slide aktif: memilih video dari galeri,
+  /// memvalidasi ukuran maksimal 50 MB, mengunggah file ke Supabase Storage
+  /// (`materi_konten`), lalu menyisipkan URL hasilnya sebagai `BlockEmbed.video`
+  /// pada posisi kursor editor.
   Future<void> _insertVideo() async {
     final active = _activeItem;
     if (active == null || _isUploadingMedia) return;
@@ -421,7 +439,7 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     if (pickedVideo == null) return;
 
     final fileSize = await pickedVideo.length();
-    const maxSizeInBytes = 50 * 1024 * 1024; // 50 MB
+    const maxSizeInBytes = 50 * 1024 * 1024;
     if (fileSize > maxSizeInBytes) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -480,6 +498,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     }
   }
 
+  /// Menggabungkan seluruh slide saat ini lalu membuka halaman preview yang
+  /// menampilkan tampilan baca persis seperti di layar mahasiswa sebelum disimpan.
   void _openPreview() {
     FocusScope.of(context).unfocus();
     final composed =
@@ -500,6 +520,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     );
   }
 
+  /// Menangani tombol kembali dengan menampilkan dialog konfirmasi jika masih ada
+  /// perubahan yang belum disimpan agar editan admin tidak terbuang tidak sengaja.
   Future<void> _handleBackAttempt() async {
     if (!_hasUnsavedChanges) {
       Navigator.of(context).pop();
@@ -535,6 +557,9 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     }
   }
 
+  /// Memvalidasi judul chapter, judul tiap sub-bab, dan kelengkapan isi konten,
+  /// lalu menggabungkan semua slide menjadi satu Quill Delta JSON dan mengirim
+  /// event tambah/update ke `ChapterManagementBloc`.
   void _onSavePressed() {
     if (_isLoadingContent || _contentLoadFailed || _isUploadingMedia) return;
 
@@ -543,8 +568,6 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     }
 
     final sections = _collectCurrentSections();
-    // Validasi: Sub-bab selain slide pertama (Pengantar) sebaiknya punya judul
-    // agar terpecah rapi menjadi slide terpisah pada halaman mahasiswa
     for (int i = 1; i < sections.length; i++) {
       final hasBody = sections[i].bodyDelta.any((op) {
         final ins = op['insert'];
@@ -735,7 +758,6 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
                 key: _formKey,
                 child: Column(
                   children: [
-                    // 1. Banner error jika gagal memuat konten lama
                     if (_contentLoadFailed)
                       Container(
                         width: double.infinity,
@@ -748,14 +770,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
                               color: Colors.red.shade800, fontSize: 12.5),
                         ),
                       ),
-
-                    // 2. Judul Chapter + Pengaturan Collapsible
                     _buildChapterMetaSection(),
-
-                    // 3. Strip Navigasi Slide / Sub-bab (+ Tambah Sub-bab)
                     _buildSlideSwitcherStrip(),
-
-                    // 4. Area Editor Slide Aktif (Judul Sub-bab + Toolbar Ringkas + QuillEditor)
                     Expanded(
                       child: Container(
                         color: Colors.white,
@@ -1086,6 +1102,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     );
   }
 
+  /// Menampilkan toolbar ringkas berisi format teks inti (undo/redo, bold, italic,
+  /// daftar, blok kode) serta tombol unggah gambar dan video untuk slide aktif.
   Widget _buildCompactToolbar(_SlideEditorItem active) {
     return Container(
       width: double.infinity,
@@ -1108,7 +1126,6 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
           showListNumbers: true,
           showCodeBlock: true,
           showInlineCode: true,
-          // Matikan ikon teknis Quill yang tidak diperlukan agar toolbar ringkas & mudah dipahami admin
           showFontFamily: false,
           showFontSize: false,
           showUnderLineButton: false,
@@ -1276,7 +1293,6 @@ class _ChapterSlidePreviewPageState extends State<_ChapterSlidePreviewPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          // Header Biru persis seperti tampilan mahasiswa + badge Preview
           Container(
             padding:
                 EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8),

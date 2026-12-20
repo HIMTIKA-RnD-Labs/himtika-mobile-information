@@ -659,7 +659,8 @@ class _QuizView extends StatelessWidget {
   }
 }
 
-// --- WIDGET UNTUK PROGRESS INDICATOR (QUIZ V2) ---
+/// Menampilkan daftar nomor soal horizontal dengan garis bawah biru yang
+/// mengikuti posisi soal yang sedang aktif.
 class _ProgressIndicator extends StatelessWidget {
   final int currentIndex;
   final int total;
@@ -722,7 +723,8 @@ class _ProgressIndicator extends StatelessWidget {
   }
 }
 
-// --- WIDGET UNTUK PILIHAN JAWABAN (QUIZ V2: TANPA BORDER KOTAK) ---
+/// Menampilkan satu opsi jawaban pilihan ganda berlabel huruf (A, B, C, ...)
+/// beserta gambar opsional yang bisa diperbesar saat diketuk.
 class _OptionTile extends StatelessWidget {
   final String optionKey;
   final String optionText;
@@ -753,7 +755,6 @@ class _OptionTile extends StatelessWidget {
             crossAxisAlignment:
                 hasImage ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
-              // Lingkaran Huruf A / B / C / D / E
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 margin: hasImage ? const EdgeInsets.only(top: 2) : EdgeInsets.zero,
@@ -777,7 +778,6 @@ class _OptionTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 16),
-              // Konten Opsi (Gambar opsional + Teks)
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -841,7 +841,8 @@ class _OptionTile extends StatelessWidget {
   }
 }
 
-// --- WIDGET UNTUK NAVIGASI BAWAH (QUIZ V2) ---
+/// Bar navigasi bawah halaman kuis untuk berpindah antar-soal (`<` / `Lanjut`)
+/// dan memicu dialog konfirmasi pengiriman jawaban pada soal terakhir.
 class _BottomNavBar extends StatelessWidget {
   final QuizState state;
   final bool isFinalExam;
@@ -860,7 +861,6 @@ class _BottomNavBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
       child: Row(
         children: [
-          // Tombol bulat mundur (<)
           Material(
             color: isFirstQuestion
                 ? const Color(0xFFD9D9D9)
@@ -885,7 +885,6 @@ class _BottomNavBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          // Tombol utama: "Lanjut ->" atau "Kirim Jawaban" (tanpa centang)
           Expanded(
             child: SizedBox(
               height: 52,

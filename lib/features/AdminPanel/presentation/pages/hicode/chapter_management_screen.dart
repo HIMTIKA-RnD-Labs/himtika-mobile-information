@@ -123,7 +123,8 @@ class ChapterManagementScreen extends StatelessWidget {
     );
   }
 
-  // Buka editor Tambah/Edit Chapter sebagai halaman penuh (Full-Screen)
+  /// Membuka halaman editor chapter penuh sambil meneruskan instance
+  /// `ChapterManagementBloc` yang aktif agar daftar chapter langsung ter-refresh setelah simpan.
   void _showModifyChapterDialog(BuildContext context, String materialId,
       {HiCodeChapter? chapterToEdit}) {
     final bloc = BlocProvider.of<ChapterManagementBloc>(context);
