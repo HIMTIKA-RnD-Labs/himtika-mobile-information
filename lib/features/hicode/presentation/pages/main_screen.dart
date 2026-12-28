@@ -386,11 +386,15 @@ class _CategoryTrackCard extends StatelessWidget {
                             color: Colors.grey.shade600,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            '${category.completedChapters}/${category.totalChapters} Chapter',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
+                          Expanded(
+                            child: Text(
+                              '${category.completedChapters}/${category.totalChapters} Chapter',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
@@ -404,11 +408,15 @@ class _CategoryTrackCard extends StatelessWidget {
                             color: Colors.grey.shade600,
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            '${category.totalPracticeQuestions} Latihan Soal',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
+                          Expanded(
+                            child: Text(
+                              '${category.totalPracticeQuestions} Latihan Soal',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],

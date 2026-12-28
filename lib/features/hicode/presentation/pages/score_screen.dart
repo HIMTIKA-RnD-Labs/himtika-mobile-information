@@ -262,18 +262,27 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 color: Colors.white, fontSize: 80, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.star, color: Colors.yellow, size: 16),
-              const SizedBox(width: 8),
-              Text(
-                (widget.categoryName != null && widget.categoryName!.isNotEmpty)
-                    ? 'Hasil Ujian Akhir ${widget.categoryName}'
-                    : 'Hasil terbaikmu dari Ujian Akhir',
-                style: const TextStyle(color: Colors.white),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.star, color: Colors.yellow, size: 16),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    (widget.categoryName != null &&
+                            widget.categoryName!.isNotEmpty)
+                        ? 'Hasil Ujian Akhir ${widget.categoryName}'
+                        : 'Hasil terbaikmu dari Ujian Akhir',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

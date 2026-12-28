@@ -759,11 +759,15 @@ class _CategoryMaterialCard extends StatelessWidget {
                             color: Colors.grey.shade600,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            '${material.completedChapters}/${material.totalChapters} Chapter',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
+                          Expanded(
+                            child: Text(
+                              '${material.completedChapters}/${material.totalChapters} Chapter',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
@@ -777,11 +781,15 @@ class _CategoryMaterialCard extends StatelessWidget {
                             color: Colors.grey.shade600,
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            '${material.finalPracticeCount} Latihan Soal',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
+                          Expanded(
+                            child: Text(
+                              '${material.finalPracticeCount} Latihan Soal',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],

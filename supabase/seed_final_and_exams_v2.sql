@@ -1800,8 +1800,8 @@ BEGIN
         VALUES (v_cat_id, 'OVERALL_EXAM', COALESCE(v_src_q.difficulty, 'Menengah'), v_src_q.question_text, v_src_q.image_url)
         RETURNING id INTO v_q_id;
 
-        INSERT INTO public.hicode_options (question_id, option_text, is_correct)
-        SELECT v_q_id, o.option_text, o.is_correct
+        INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct)
+        SELECT v_q_id, o.option_text, o.image_url, o.is_correct
         FROM public.hicode_options o
         WHERE o.question_id = v_src_q.id;
       END LOOP;
