@@ -472,10 +472,10 @@ BEGIN
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text, image_url)
   VALUES (v_mat_id, 'FINAL_PRACTICE', 'Menengah', 'Siapakah pencipta JavaScript dan dalam berapa hari versi pertamanya dibuat?', NULL)
   RETURNING id INTO v_q_id;
-  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Brendan Eich', NULL, true);
-  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Douglas Crockford', NULL, false);
-  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Tim Berners-Lee', NULL, false);
-  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Mark Zuckerberg', NULL, false);
+  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Brendan Eich (10 hari)', NULL, true);
+  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Douglas Crockford (30 hari)', NULL, false);
+  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Tim Berners-Lee (7 hari)', NULL, false);
+  INSERT INTO public.hicode_options (question_id, option_text, image_url, is_correct) VALUES (v_q_id, 'Mark Zuckerberg (14 hari)', NULL, false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text, image_url)
   VALUES (v_mat_id, 'FINAL_PRACTICE', 'Sulit', E'Berapa kali perulangan terjadi dari kode ini?\r\n\nlet i = 3;\r\nwhile (i < 5) {\r\nconsole.log(i);\r\ni++;\r\n}', NULL)
   RETURNING id INTO v_q_id;

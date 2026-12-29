@@ -53,6 +53,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Mempercepat koneksi internet', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Membantu melihat perubahan dan kembali ke versi yang masih jalan', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Mendesain ulang tampilan web', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Menghapus seluruh isi komputer secara otomatis', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Masalah utama apa yang diselesaikan Git?')
   RETURNING id INTO v_q_id;
@@ -78,6 +79,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Menunggu internet menyala lagi', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Tetap menyimpan perubahan dengan Git di laptop', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Menghapus proyek lalu membuat baru', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Mematikan komputer sampai internet kembali normal', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Apa perbedaan Git dan GitHub?')
   RETURNING id INTO v_q_id;
@@ -103,6 +105,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git status', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git init', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git clone', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git push', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Perintah untuk memasukkan file ke staging area adalah')
   RETURNING id INTO v_q_id;
@@ -128,6 +131,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Langsung mengedit di main', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Membuat branch baru lalu mencoba di sana', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Menghapus riwayat commit', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Menghapus seluruh folder proyek', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Perintah untuk membuat branch baru sekaligus pindah ke sana adalah')
   RETURNING id INTO v_q_id;
@@ -153,6 +157,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git push', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git init', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git pull', true);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'git commit', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Perintah untuk mengirim commit lokal ke GitHub adalah')
   RETURNING id INTO v_q_id;
@@ -178,6 +183,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'coba2', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'fitur/halaman-kontak', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'punyaku', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'test123', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Praktik terbaik dalam GitHub Flow adalah')
   RETURNING id INTO v_q_id;
@@ -222,6 +228,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Dari wallpaper HP', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Dari server lewat API', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Dari kabel charger', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Dari pengaturan kecerahan layar', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Dalam analogi restoran, API berperan sebagai')
   RETURNING id INTO v_q_id;
@@ -247,6 +254,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'https://jsonplaceholder.typicode.com/users/3', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'https://jsonplaceholder.typicode.com/3users', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'users3.json.gambar', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'https://jsonplaceholder.typicode.com/users?hapus=3', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Format data yang paling umum dipakai REST API modern adalah')
   RETURNING id INTO v_q_id;
@@ -264,7 +272,7 @@ BEGIN
 
   -- Order 3: Chapter 2: HTTP Method (GET, POST, PUT, DELETE) (328 kata, ~3 menit, quiz=3)
   INSERT INTO public.hicode_chapters (material_id, title, content, estimated_read_time, "order", is_quizless)
-  VALUES (v_mat_id, 'Chapter 2: HTTP Method (GET, POST, PUT, DELETE)', '[{"insert": "Chapter 2: HTTP Method (GET, POST, PUT, DELETE)"}, {"insert": "\n", "attributes": {"header": 1}}, {"insert": "HICODE, Kelas Web Dev, Materi REST API"}, {"insert": "\n"}, {"insert": "Di chapter ini kamu akan belajar cara memberi tahu server apa yang ingin kamu lakukan. Di akhir chapter, kamu bisa memilih method yang tepat dan membaca status code dari server."}, {"insert": "\n"}, {"insert": "2.1 Konsep: Apa Itu HTTP Method?"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "HTTP Method adalah kata kerja dalam permintaanmu. Bayangkan kamu mengurus buku catatan kontak. Kamu bisa melihat kontak, menambah kontak baru, mengubahnya, atau menghapusnya."}, {"insert": "\n"}, {"insert": "Empat kegiatan itu sering disingkat "}, {"insert": "CRUD", "attributes": {"bold": true}}, {"insert": ", yaitu Create, Read, Update, dan Delete."}, {"insert": "\n"}, {"insert": "2.2 Method dan Status Code"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Method | Kegunaan | Contoh", "attributes": {"bold": true}}, {"insert": "\n"}, {"insert": "GET | Mengambil data tanpa mengubahnya | Melihat daftar kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "POST | Membuat data baru | Menambah kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "PUT | Mengganti seluruh data | Menulis ulang satu kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "PATCH | Mengubah sebagian data | Ganti nomor telepon saja"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "DELETE | Menghapus data | Hapus kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Setelah menerima permintaan, server membalas dengan "}, {"insert": "status code", "attributes": {"bold": true}}, {"insert": "."}, {"insert": "\n"}, {"insert": "200 artinya OK."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "201 artinya data berhasil dibuat."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "404 artinya data atau alamat tidak ditemukan."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "500 artinya ada masalah di server."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Kode berawalan 2 berarti sukses, berawalan 4 berarti kesalahan di client, dan berawalan 5 berarti kesalahan di server."}, {"insert": "\n"}, {"insert": "2.3 Persiapan Lingkungan Kerja"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Buka browser, tekan F12, lalu pilih tab "}, {"insert": "Network", "attributes": {"bold": true}}, {"insert": ". Di sana kamu bisa melihat method dan status code dari setiap permintaan."}, {"insert": "\n"}, {"insert": "2.4 Contoh Ilustrasi"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "GET     /posts      lihat semua postingan"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "GET     /posts/1    lihat postingan nomor 1"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "POST    /posts      buat postingan baru"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "PUT     /posts/1    ganti isi postingan nomor 1"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "DELETE  /posts/1    hapus postingan nomor 1"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "Setiap baris dibaca dalam tiga bagian, yaitu method, alamat, dan tujuannya. Perhatikan alamat "}, {"insert": "/posts/1"}, {"insert": " dipakai untuk melihat, mengganti, dan menghapus. Alamatnya sama, yang membedakan tindakannya adalah method. Angka 1 menunjuk postingan nomor satu."}, {"insert": "\n"}, {"insert": "2.5 Jebakan Umum"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Memakai GET untuk menghapus atau mengubah data. GET hanya untuk mengambil."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Menyamakan 404 dengan 500. Yang satu tidak ketemu, yang lain servernya bermasalah."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "2.6 Latihan Mandiri"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Buka tab Network lalu muat sebuah website"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Temukan satu permintaan GET dan cek status code-nya"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Buka "}, {"insert": "https://jsonplaceholder.typicode.com/posts/9999"}, {"insert": " dan lihat kode yang muncul"}, {"insert": "\n", "attributes": {"list": "bullet"}}]'::jsonb, 3, 3, false)
+  VALUES (v_mat_id, 'Chapter 2: HTTP Method (GET, POST, PUT, DELETE)', '[{"insert": "Chapter 2: HTTP Method (GET, POST, PUT, DELETE)"}, {"insert": "\n", "attributes": {"header": 1}}, {"insert": "HICODE, Kelas Web Dev, Materi REST API"}, {"insert": "\n"}, {"insert": "Di chapter ini kamu akan belajar cara memberi tahu server apa yang ingin kamu lakukan. Di akhir chapter, kamu bisa memilih method yang tepat dan membaca status code dari server."}, {"insert": "\n"}, {"insert": "2.1 Konsep: Apa Itu HTTP Method?"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "HTTP Method adalah kata kerja dalam permintaanmu. Bayangkan kamu mengurus buku catatan kontak. Kamu bisa melihat kontak, menambah kontak baru, mengubahnya, atau menghapusnya."}, {"insert": "\n"}, {"insert": "Empat kegiatan itu sering disingkat "}, {"insert": "CRUD", "attributes": {"bold": true}}, {"insert": ", yaitu Create, Read, Update, dan Delete."}, {"insert": "\n"}, {"insert": "2.2 Method dan Status Code"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Method | Kegunaan | Contoh", "attributes": {"bold": true}}, {"insert": "\n"}, {"insert": "GET | Mengambil data tanpa mengubahnya | Melihat daftar kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "POST | Membuat data baru | Menambah kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "PUT | Mengganti seluruh data | Menulis ulang satu kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "PATCH | Mengubah sebagian data | Ganti nomor telepon saja"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "DELETE | Menghapus data | Hapus kontak"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Khusus method PUT bersifat idempoten, artinya mengulang permintaan yang sama berkali-kali tetap menghasilkan kondisi data yang sama di server."}, {"insert": "\n"}, {"insert": "Setelah menerima permintaan, server membalas dengan "}, {"insert": "status code", "attributes": {"bold": true}}, {"insert": "."}, {"insert": "\n"}, {"insert": "200 artinya OK."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "201 artinya data berhasil dibuat."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "401 artinya Unauthorized (belum login atau autentikasi gagal)."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "404 artinya data atau alamat tidak ditemukan."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "500 artinya ada masalah di server."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Kode berawalan 2 berarti sukses, berawalan 4 berarti kesalahan di client, dan berawalan 5 berarti kesalahan di server."}, {"insert": "\n"}, {"insert": "2.3 Persiapan Lingkungan Kerja"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Buka browser, tekan F12, lalu pilih tab "}, {"insert": "Network", "attributes": {"bold": true}}, {"insert": ". Di sana kamu bisa melihat method dan status code dari setiap permintaan."}, {"insert": "\n"}, {"insert": "2.4 Contoh Ilustrasi"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "GET     /posts      lihat semua postingan"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "GET     /posts/1    lihat postingan nomor 1"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "POST    /posts      buat postingan baru"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "PUT     /posts/1    ganti isi postingan nomor 1"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "DELETE  /posts/1    hapus postingan nomor 1"}, {"insert": "\n", "attributes": {"code-block": true}}, {"insert": "Setiap baris dibaca dalam tiga bagian, yaitu method, alamat, dan tujuannya. Perhatikan alamat "}, {"insert": "/posts/1"}, {"insert": " dipakai untuk melihat, mengganti, dan menghapus. Alamatnya sama, yang membedakan tindakannya adalah method. Angka 1 menunjuk postingan nomor satu."}, {"insert": "\n"}, {"insert": "2.5 Jebakan Umum"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Memakai GET untuk menghapus atau mengubah data. GET hanya untuk mengambil."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Menyamakan 404 dengan 500. Yang satu tidak ketemu, yang lain servernya bermasalah."}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "2.6 Latihan Mandiri"}, {"insert": "\n", "attributes": {"header": 2}}, {"insert": "Buka tab Network lalu muat sebuah website"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Temukan satu permintaan GET dan cek status code-nya"}, {"insert": "\n", "attributes": {"list": "bullet"}}, {"insert": "Buka "}, {"insert": "https://jsonplaceholder.typicode.com/posts/9999"}, {"insert": " dan lihat kode yang muncul"}, {"insert": "\n", "attributes": {"list": "bullet"}}]'::jsonb, 3, 3, false)
   RETURNING id INTO v_ch_id;
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Mudah', 'Pengguna mengisi form pendaftaran lalu menekan tombol Daftar. Method mana yang cocok?')
@@ -272,6 +280,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'GET', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'POST', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'DELETE', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'HEAD', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Method HTTP untuk mengambil data adalah')
   RETURNING id INTO v_q_id;
@@ -297,6 +306,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Lupa menulis await', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Warna halaman terlalu gelap', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'File HTML terlalu pendek', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Ukuran monitor terlalu kecil', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Fungsi untuk membaca isi respons sebagai object JavaScript adalah')
   RETURNING id INTO v_q_id;
@@ -322,6 +332,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Tulisan memuat', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Gambar yang sangat besar', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Tombol untuk menutup browser', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Suara alarm otomatis', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Method array yang cocok untuk mengubah tiap item data menjadi elemen tampilan adalah')
   RETURNING id INTO v_q_id;
@@ -347,6 +358,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Website jadi lebih cantik', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Siapa saja bisa melihat dan menyalahgunakan kunci itu', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Tidak ada risiko sama sekali', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Browser otomatis menghapus file HTML', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Tempat yang aman untuk menyimpan API key rahasia adalah')
   RETURNING id INTO v_q_id;

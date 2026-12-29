@@ -722,12 +722,12 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Mean', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Modus', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
-  VALUES (v_cat_id, 'OVERALL_EXAM', 'Sulit', 'Fungsi NumPy untuk standar deviasi adalah ...')
+  VALUES (v_cat_id, 'OVERALL_EXAM', 'Sulit', 'Berdasarkan aturan empiris Distribusi Normal, sekitar 95% data berada dalam rentang ...')
   RETURNING id INTO v_q_id;
-  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'np.spread()', false);
-  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'np.sd()', false);
-  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'np.stdev_all()', false);
-  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'np.std()', true);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '±1 standar deviasi dari mean', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '±2 standar deviasi dari mean', true);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '±3 standar deviasi dari mean', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '±5 standar deviasi dari mean', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_cat_id, 'OVERALL_EXAM', 'Mudah', 'Korelasi positif berarti ...')
   RETURNING id INTO v_q_id;

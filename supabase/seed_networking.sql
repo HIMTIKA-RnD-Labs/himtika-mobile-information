@@ -53,6 +53,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Satu laptop saja', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Jaringan yang menghubungkan laptop dan printer', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Printer baru untuk tiap laptop', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layar monitor tambahan', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Apa yang dimaksud dengan jaringan komputer?')
   RETURNING id INTO v_q_id;
@@ -104,6 +105,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Kabel jumper', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Monitor', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Router', true);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Keyboard', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Apa fungsi access point?')
   RETURNING id INTO v_q_id;
@@ -129,6 +131,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Bus', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Ring', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Star', true);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Point-to-point', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Apa kelebihan utama topologi mesh?')
   RETURNING id INTO v_q_id;
@@ -154,6 +157,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Kabel UTP biasa', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Fiber optic', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Bluetooth', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Infrared', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Apa nama konektor standar yang dipakai pada kabel UTP?')
   RETURNING id INTO v_q_id;
@@ -179,6 +183,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'DNS', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Printer', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Switch', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Scanner', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Mengapa data dikirim dalam bentuk paket kecil?')
   RETURNING id INTO v_q_id;
@@ -223,6 +228,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Semua masalah langsung hilang', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Masalah bisa dicari lapis demi lapis sehingga lebih mudah ditemukan', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Kabel tidak diperlukan lagi', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Komputer tidak lagi membutuhkan IP address', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Berapa jumlah lapisan pada Model OSI?')
   RETURNING id INTO v_q_id;
@@ -248,6 +254,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Application', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Physical', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Session', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Transport', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Apa yang dimaksud encapsulation?')
   RETURNING id INTO v_q_id;
@@ -273,6 +280,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 1 Physical', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 7 Application', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 5 Session', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 6 Presentation', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Unit data pada Layer 2 disebut apa?')
   RETURNING id INTO v_q_id;
@@ -298,6 +306,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Nomor port', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Warna kabel', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Merek router', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Panjang kabel LAN', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Protokol Layer Transport yang andal dan berurutan adalah')
   RETURNING id INTO v_q_id;
@@ -323,6 +332,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 1 Physical', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 6 Presentation', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 3 Network', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 2 Data Link', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Protokol HTTP berada pada layer')
   RETURNING id INTO v_q_id;
@@ -348,6 +358,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Layer 1, yaitu kabel dan konektor', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Tampilan halaman web', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Warna ikon browser', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Ukuran font di halaman web', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Pada kasus membuka website, layer mana yang menambahkan IP address tujuan?')
   RETURNING id INTO v_q_id;
@@ -392,6 +403,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Keduanya memakai merek yang sama', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Keduanya mengikuti protokol yang sama seperti TCP/IP', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Keduanya memakai kabel yang sama', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Keduanya memiliki warna casing yang sama', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'TCP/IP adalah')
   RETURNING id INTO v_q_id;
@@ -417,6 +429,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '7', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '4', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '3', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, '9', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Dari mana TCP/IP berasal?')
   RETURNING id INTO v_q_id;
@@ -442,6 +455,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'ICMP', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'SMTP', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'FTP', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'HTTP', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Berapa panjang alamat IPv6?')
   RETURNING id INTO v_q_id;
@@ -467,6 +481,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'UDP', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'TCP', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'ICMP', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'ARP', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Urutan three-way handshake TCP yang benar adalah')
   RETURNING id INTO v_q_id;
@@ -492,6 +507,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'DHCP', true);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'SMTP', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'FTP', false);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'ICMP', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Port default HTTPS adalah')
   RETURNING id INTO v_q_id;
@@ -517,6 +533,7 @@ BEGIN
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Transport', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Physical', false);
   INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Network', true);
+  INSERT INTO public.hicode_options (question_id, option_text, is_correct) VALUES (v_q_id, 'Application', false);
   INSERT INTO public.hicode_questions (related_id, question_type, difficulty, question_text)
   VALUES (v_ch_id, 'QUIZ', 'Menengah', 'Application layer TCP/IP setara dengan layer OSI nomor berapa?')
   RETURNING id INTO v_q_id;
