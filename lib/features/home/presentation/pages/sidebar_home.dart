@@ -30,7 +30,17 @@ class SidebarHome extends StatelessWidget {
                         leading: const Icon(Icons.person, color: Colors.black),
                         title: const Text('Profil',
                             style: TextStyle(color: Colors.black)),
-                        onTap: () {},
+                        onTap: () {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Halaman Profil sedang dalam pengembangan.',
+                              ),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
                       ),
                       // Tombol Admin Kondisional
                       if (state.isPengurus)
@@ -53,6 +63,7 @@ class SidebarHome extends StatelessWidget {
                             style: TextStyle(color: Colors.black),
                           ),
                           onTap: () {
+                            Navigator.pop(context);
                             Navigator.push(
                               context,
                               MaterialPageRoute(

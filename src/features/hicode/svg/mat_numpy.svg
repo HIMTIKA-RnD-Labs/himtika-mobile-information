@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4DABCF"/>
+      <stop offset="100%" stop-color="#4D77CF"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Bold white 3D NumPy cube with shaded faces -->
+  <polygon points="32,10 51,20 32,30 13,20" fill="#FFFFFF"/>
+  <polygon points="13,22.5 30.8,32.2 30.8,53 13,43.2" fill="#FFFFFF" fill-opacity="0.84"/>
+  <polygon points="51,22.5 33.2,32.2 33.2,53 51,43.2" fill="#FFFFFF" fill-opacity="0.62"/>
+  <!-- Grid cutouts -->
+  <path d="M22.5 15L41.5 25M41.5 15L22.5 25" stroke="#4D77CF" stroke-width="2.1"/>
+  <path d="M21.9 27.3V48.1M13 32.8L30.8 42.6" stroke="#4D77CF" stroke-width="2.1"/>
+  <path d="M42.1 27.3V48.1M51 32.8L33.2 42.6" stroke="#4D77CF" stroke-width="2.1"/>
+</svg>

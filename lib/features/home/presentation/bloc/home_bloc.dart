@@ -28,39 +28,96 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   Future<void> _onLoadHomeData(
       LoadHomeData event, Emitter<HomeState> emit) async {
-    if (state.currentUser == null) {
-      emit(state.copyWith(isLoading: true));
+    final bool isInitialLoad =
+        state.currentUser == null && state.divisions.isEmpty;
+    if (isInitialLoad) {
+      emit(state.copyWith(isLoading: true, clearError: true));
+    } else if (state.errorMessage != null) {
+      emit(state.copyWith(clearError: true));
     }
 
-    User? user;
-    try {
-      user = await _getCurrentUser();
-    } catch (_) {}
+    User? user = state.currentUser;
+    List<Role> roles = state.currentUserRoles;
+    bool isPengurus = state.isPengurus;
+    List<HomeBanner> banners = state.banners;
+    List<Division> divisions = state.divisions;
+    bool userFailed = false;
+    bool rolesFailed = false;
+    bool contentFailed = false;
 
-    List<Role> roles = [];
-    try {
-      roles = await _getMyRoles();
-    } catch (_) {}
-
-    List<HomeBanner> banners = [];
-    List<Division> divisions = [];
-    try {
-      final content = await _getHomeContent();
-      banners = content.$1;
-      divisions = content.$2;
-    } catch (e, stackTrace) {
-      Sentry.captureException(e, stackTrace: stackTrace);
+    Future<User?> fetchUser() async {
+      try {
+        return await _getCurrentUser();
+      } catch (e, st) {
+        userFailed = true;
+        Sentry.captureException(e, stackTrace: st);
+        return null;
+      }
     }
 
-    final isPengurus = roles.any((role) => role.groupName == 'Pengurus');
+    Future<List<Role>> fetchRoles() async {
+      try {
+        return await _getMyRoles();
+      } catch (e, st) {
+        rolesFailed = true;
+        Sentry.captureException(e, stackTrace: st);
+        return const <Role>[];
+      }
+    }
 
-    emit(state.copyWith(
-      isLoading: false,
-      currentUser: user,
-      isPengurus: isPengurus,
-      banners: banners,
-      divisions: divisions,
-      currentUserRoles: roles,
-    ));
+    Future<(List<HomeBanner>, List<Division>)?> fetchContent() async {
+      try {
+        return await _getHomeContent();
+      } catch (e, st) {
+        contentFailed = true;
+        Sentry.captureException(e, stackTrace: st);
+        return null;
+      }
+    }
+
+    try {
+      final results = await Future.wait<Object?>([
+        fetchUser(),
+        fetchRoles(),
+        fetchContent(),
+      ]);
+
+      final fetchedUser = results[0] as User?;
+      if (!userFailed && fetchedUser != null) {
+        user = fetchedUser;
+      }
+
+      final fetchedRoles = results[1] as List<Role>;
+      if (!rolesFailed) {
+        roles = fetchedRoles;
+        isPengurus = roles.any((role) => role.groupName == 'Pengurus');
+      }
+
+      final fetchedContent =
+          results[2] as (List<HomeBanner>, List<Division>)?;
+      if (!contentFailed && fetchedContent != null) {
+        banners = fetchedContent.$1;
+        divisions = fetchedContent.$2;
+      }
+
+      final bool hasFailure = userFailed || rolesFailed || contentFailed;
+
+      emit(state.copyWith(
+        isLoading: false,
+        currentUser: user,
+        isPengurus: isPengurus,
+        banners: banners,
+        divisions: divisions,
+        currentUserRoles: roles,
+        errorMessage: hasFailure
+            ? 'Sebagian data gagal diperbarui. Periksa koneksi internet Anda.'
+            : null,
+        clearError: !hasFailure,
+      ));
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
+    }
   }
 }

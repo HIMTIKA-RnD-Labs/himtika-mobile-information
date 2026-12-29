@@ -153,7 +153,9 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
     _selectedQuestionType = detail.questionType;
     _selectedDifficulty = detail.difficulty;
     _selectedRelatedId =
-        detail.questionType != 'OVERALL_EXAM' ? detail.relatedId : null;
+        detail.relatedId == '00000000-0000-0000-0000-000000000000'
+            ? null
+            : detail.relatedId;
 
     // --- Pre-fill opsi ---
     _optionControllers = detail.options
@@ -236,9 +238,12 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
           backgroundColor: Colors.orange));
       return;
     }
-    if (_selectedRelatedId == null && _selectedQuestionType != 'OVERALL_EXAM') {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Pilih Chapter/Materi terkait.'),
+    if (_selectedRelatedId == null) {
+      final targetLabel = _selectedQuestionType == 'OVERALL_EXAM'
+          ? 'Bidang Ujian Akhir'
+          : 'Chapter/Materi terkait';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Pilih $targetLabel terlebih dahulu.'),
           backgroundColor: Colors.orange));
       return;
     }
@@ -281,10 +286,8 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
         ));
       }
 
-      // 4. Tentukan finalRelatedId
-      final finalRelatedId = _selectedQuestionType == 'OVERALL_EXAM'
-          ? '00000000-0000-0000-0000-000000000000' // Pastikan konsisten
-          : _selectedRelatedId!;
+      // 4. Tentukan finalRelatedId (Chapter / Materi / Bidang untuk OVERALL_EXAM)
+      final finalRelatedId = _selectedRelatedId!;
 
       // 5. Kirim Event BLoC (Add atau Edit)
       final bloc = context.read<QuestionBankBloc>();
@@ -324,6 +327,7 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
     final state = context.watch<QuestionBankBloc>().state;
     final Map<String, AdminChapterMapEntry> chaptersMap = state.chaptersMap;
     final materialsMap = state.materialsMap;
+    final categoriesMap = state.categoriesMap;
 
     return AlertDialog(
       title: const Text('Edit Soal'), // Judul dialog Edit
@@ -347,12 +351,7 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
                     .toList(),
                 onChanged: (value) => setState(() {
                   _selectedQuestionType = value;
-                  _selectedRelatedId =
-                      null; // Reset related ID saat tipe berubah
-                  // Jika tipe OVERALL_EXAM, set related ID ke placeholder (jika perlu)
-                  if (value == 'OVERALL_EXAM') {
-                    _selectedRelatedId = '00000000-0000-0000-0000-000000000000';
-                  }
+                  _selectedRelatedId = null;
                 }),
                 decoration: _inputDecoration('Tipe Soal'),
                 validator: (value) =>
@@ -363,7 +362,9 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
               // --- Dropdown Terkait Dengan (Kondisional) ---
               if (_selectedQuestionType == 'QUIZ')
                 DropdownButtonFormField<String>(
-                  value: _selectedRelatedId, // Gunakan state pre-fill
+                  value: chaptersMap.containsKey(_selectedRelatedId)
+                      ? _selectedRelatedId
+                      : null,
                   hint: const Text('Pilih Chapter Terkait'),
                   items: chaptersMap.isEmpty
                       ? [
@@ -374,8 +375,8 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
                         ]
                       : chaptersMap.entries
                           .map((entry) => DropdownMenuItem(
-                              value: entry.key, // <-- key adalah ID Chapter
-                              child: Text(entry.value.title, // <-- value.title adalah Teks
+                              value: entry.key,
+                              child: Text(entry.value.title,
                                   overflow: TextOverflow.ellipsis)))
                           .toList(),
                   onChanged: chaptersMap.isEmpty
@@ -384,11 +385,13 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
                   decoration: _inputDecoration('Chapter Terkait'),
                   validator: (value) =>
                       value == null ? 'Chapter terkait wajib dipilih' : null,
-                  isExpanded: true, // Agar teks panjang terlihat
+                  isExpanded: true,
                 )
               else if (_selectedQuestionType == 'FINAL_PRACTICE')
                 DropdownButtonFormField<String>(
-                  value: _selectedRelatedId, // Gunakan state pre-fill
+                  value: materialsMap.containsKey(_selectedRelatedId)
+                      ? _selectedRelatedId
+                      : null,
                   hint: const Text('Pilih Materi Terkait'),
                   items: materialsMap.isEmpty
                       ? [
@@ -409,20 +412,36 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
                   decoration: _inputDecoration('Materi Terkait'),
                   validator: (value) =>
                       value == null ? 'Materi terkait wajib dipilih' : null,
-                  isExpanded: true, // Agar teks panjang terlihat
+                  isExpanded: true,
                 )
-              else if (_selectedQuestionType ==
-                  'OVERALL_EXAM') // Tampilkan info jika OVERALL_EXAM
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                  child: Text(
-                    'Tipe OVERALL_EXAM tidak perlu Chapter/Materi terkait.',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                  ),
+              else if (_selectedQuestionType == 'OVERALL_EXAM')
+                DropdownButtonFormField<String>(
+                  value: categoriesMap.containsKey(_selectedRelatedId)
+                      ? _selectedRelatedId
+                      : null,
+                  hint: const Text('Pilih Bidang Ujian Akhir'),
+                  items: categoriesMap.isEmpty
+                      ? [
+                          const DropdownMenuItem(
+                              enabled: false,
+                              child: Text('Memuat bidang...',
+                                  style: TextStyle(color: Colors.grey)))
+                        ]
+                      : categoriesMap.entries
+                          .map((entry) => DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(entry.value,
+                                  overflow: TextOverflow.ellipsis)))
+                          .toList(),
+                  onChanged: categoriesMap.isEmpty
+                      ? null
+                      : (value) => setState(() => _selectedRelatedId = value),
+                  decoration: _inputDecoration('Bidang Ujian Akhir'),
+                  validator: (value) =>
+                      value == null ? 'Bidang ujian wajib dipilih' : null,
+                  isExpanded: true,
                 ),
-              // Tambah SizedBox jika dropdown "Terkait Dengan" tidak muncul
-              if (!(['QUIZ', 'FINAL_PRACTICE'].contains(_selectedQuestionType)))
-                const SizedBox(height: 16),
+              if (_selectedQuestionType != null) const SizedBox(height: 16),
 
               // --- Dropdown Kesulitan ---
               DropdownButtonFormField<String>(
@@ -438,7 +457,19 @@ class _EditQuestionDialogState extends State<EditQuestionDialog> {
                 validator: (value) =>
                     value == null ? 'Kesulitan wajib dipilih' : null,
               ),
-              const SizedBox(height: 16), // Jarak sebelum gambar soal
+              const SizedBox(height: 16),
+
+              // --- Textarea Pertanyaan (fix: sebelumnya hilang di Edit Dialog) ---
+              TextFormField(
+                controller: _questionTextController,
+                decoration: _inputDecoration('Teks Pertanyaan')
+                    .copyWith(alignLabelWithHint: true),
+                maxLines: 4,
+                validator: (value) => (value?.trim().isEmpty ?? true)
+                    ? 'Teks pertanyaan tidak boleh kosong'
+                    : null,
+              ),
+              const SizedBox(height: 16),
 
 // --- Bagian Gambar Soal ---
               const Text('Gambar Soal (Opsional)',

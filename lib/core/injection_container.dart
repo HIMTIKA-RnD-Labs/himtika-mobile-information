@@ -138,8 +138,10 @@ import 'package:himtika_mobile_information/features/hicode/domain/repositories/h
 import 'package:himtika_mobile_information/features/hicode/data/repositories/hicode_repository_impl.dart';
 import 'package:himtika_mobile_information/features/hicode/data/datasources/hicode_remote_datasource.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/usecases/get_main_screen_data.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/usecases/get_category_detail_data.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/usecases/get_chapter_list_data.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/main_screen/main_screen_bloc.dart';
+import 'package:himtika_mobile_information/features/hicode/presentation/bloc/category_detail/category_detail_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/chapter_detail/chapter_detail_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/sub_chapter_detail/sub_chapter_detail_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/usecases/get_chapter_content.dart';
@@ -435,11 +437,12 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => QuestionBankBloc(
        getAdminQuestions: sl(),
        createQuestionWithOptions: sl(),
-       updateQuestionWithOptions: sl(), // <-- Inject
-       deleteQuestion: sl(), // <-- Inject
+       updateQuestionWithOptions: sl(),
+       deleteQuestion: sl(),
        getQuestionDetails: sl(),
        getAllAdminChaptersMap: sl(),
        getAllAdminMaterialsMap: sl(),
+       getHiCodeCategories: sl(),
      ));
 
   // ==================== HICODE FEATURE ====================
@@ -451,6 +454,7 @@ Future<void> initDependencies() async {
       () => HiCodeRepositoryImpl(remoteDatasource: sl()));
   // Usecases
   sl.registerLazySingleton(() => GetMainScreenData(sl()));
+  sl.registerLazySingleton(() => GetCategoryDetailData(sl()));
   sl.registerLazySingleton(() => GetChapterListData(sl()));
   sl.registerLazySingleton(() => GetChapterContent(sl()));
   sl.registerLazySingleton(() => UpdateScrollPosition(sl()));
@@ -460,6 +464,10 @@ Future<void> initDependencies() async {
   // BLoCs
   sl.registerFactory(() => HicodeBloc(
         getMainScreenData: sl(),
+        connectivityBloc: sl(),
+      ));
+  sl.registerFactory(() => CategoryDetailBloc(
+        getCategoryDetailData: sl(),
         connectivityBloc: sl(),
       ));
   sl.registerFactory(() => MaterialDetailBloc(getChapterListData: sl()));

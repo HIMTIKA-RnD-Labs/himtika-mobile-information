@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/leaderboard/leaderboard_bloc.dart';
@@ -6,13 +7,21 @@ import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/core/helpers/image_optimizer.dart';
 
 class LeaderboardScreen extends StatelessWidget {
-  const LeaderboardScreen({super.key});
+  final String? categoryId;
+  final String? categoryName;
+
+  const LeaderboardScreen({
+    super.key,
+    this.categoryId,
+    this.categoryName,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       // Perhatikan: Inject GetLeaderboard ke Bloc
-      create: (context) => sl<LeaderboardBloc>()..add(FetchLeaderboard()),
+      create: (context) => sl<LeaderboardBloc>()
+        ..add(FetchLeaderboard(categoryId: categoryId)),
       child: Scaffold(
         backgroundColor: Colors.blue,
         body: SafeArea(
@@ -31,35 +40,95 @@ class LeaderboardScreen extends StatelessWidget {
               BlocConsumer<LeaderboardBloc, LeaderboardState>(
                 // Ganti ke BlocConsumer
                 listener: (context, state) {
-                  if (state.status == LeaderboardStatus.failure) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                            state.errorMessage ?? 'Gagal memuat leaderboard.'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
+                  if (state.status == LeaderboardStatus.failure &&
+                      state.users.isNotEmpty) {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            state.errorMessage ?? 'Gagal memuat leaderboard.',
+                          ),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
                   }
                 },
                 builder: (context, state) {
-                  // Tampilkan loading di tengah jika data awal belum ada
                   if (state.status == LeaderboardStatus.loading &&
                       state.users.isEmpty) {
-                    return const Center(
-                        child: CircularProgressIndicator(color: Colors.white));
+                    return Column(
+                      children: [
+                        _TopBar(categoryName: categoryName),
+                        _FilterButtons(selectedFilter: state.selectedFilter),
+                        const Expanded(
+                          child: Center(
+                            child: CircularProgressIndicator(color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    );
                   }
-                  // Tampilkan pesan jika data kosong setelah load
+                  if (state.status == LeaderboardStatus.failure &&
+                      state.users.isEmpty) {
+                    return Column(
+                      children: [
+                        _TopBar(categoryName: categoryName),
+                        _FilterButtons(selectedFilter: state.selectedFilter),
+                        Expanded(
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.cloud_off_rounded,
+                                    size: 48,
+                                    color: Colors.white70,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    state.errorMessage ??
+                                        'Gagal memuat leaderboard.',
+                                    textAlign: TextAlign.center,
+                                    style:
+                                        const TextStyle(color: Colors.white),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  ElevatedButton.icon(
+                                    onPressed: () => context
+                                        .read<LeaderboardBloc>()
+                                        .add(const RefreshLeaderboard()),
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 18),
+                                    label: const Text('Coba Lagi'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Colors.blue,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
                   if (state.status == LeaderboardStatus.success &&
                       state.users.isEmpty) {
                     return Column(
-                      // Bungkus dalam Column agar bisa menempatkan TopBar dll.
                       children: [
-                        const _TopBar(),
+                        _TopBar(categoryName: categoryName),
                         _FilterButtons(selectedFilter: state.selectedFilter),
                         const Expanded(
                           child: Center(
                             child: Text(
-                              'Belum ada data peringkat untuk filter ini.', // Pesan lebih jelas
+                              'Belum ada data peringkat untuk filter ini.',
                               style: TextStyle(color: Colors.white70),
                             ),
                           ),
@@ -68,7 +137,6 @@ class LeaderboardScreen extends StatelessWidget {
                     );
                   }
 
-                  // Ambil data top 3 dan lainnya dari state.users (List<LeaderboardEntry>)
                   final topThree = state.users.length > 2
                       ? state.users.sublist(0, 3)
                       : state.users;
@@ -77,29 +145,34 @@ class LeaderboardScreen extends StatelessWidget {
 
                   return Column(
                     children: [
-                      // 1. Bagian Statis (HANYA TopBar)
-                      const _TopBar(),
-
-                      // 2. Bagian Scrollable (Semua sisa konten)
+                      _TopBar(categoryName: categoryName),
                       Expanded(
                         child: RefreshIndicator(
-                          onRefresh: () async {
-                            context
-                                .read<LeaderboardBloc>()
-                                .add(RefreshLeaderboard());
+                          onRefresh: () {
+                            final completer = Completer<void>();
+                            context.read<LeaderboardBloc>().add(
+                                  RefreshLeaderboard(completer: completer),
+                                );
+                            return completer.future;
                           },
-                          edgeOffset: 10.0, // Posisi indikator
+                          edgeOffset: 10.0,
                           child: SingleChildScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: Column(
                               children: [
-                                // Pindahkan FilterButtons ke sini
                                 _FilterButtons(
                                     selectedFilter: state.selectedFilter),
+                                if (state.status == LeaderboardStatus.loading)
+                                  const Padding(
+                                    padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
+                                    child: LinearProgressIndicator(
+                                      minHeight: 3,
+                                      backgroundColor: Colors.transparent,
+                                      color: Colors.white70,
+                                    ),
+                                  ),
                                 const SizedBox(height: 24),
-                                // Pindahkan Podium ke sini
                                 _Podium(topThree: topThree),
-                                // Pindahkan UserListSection ke sini
                                 _UserListSection(
                                   users: others.cast<LeaderboardEntry>(),
                                 ),
@@ -110,7 +183,6 @@ class LeaderboardScreen extends StatelessWidget {
                       ),
                     ],
                   );
-                  // --- AKHIR STRUKTUR UI BARU ---
                 },
               ),
             ],
@@ -126,9 +198,13 @@ class LeaderboardScreen extends StatelessWidget {
 //==================================================================
 
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  final String? categoryName;
+
+  const _TopBar({this.categoryName});
+
   @override
   Widget build(BuildContext context) {
+    final hasCategory = categoryName != null && categoryName!.trim().isNotEmpty;
     return Padding(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 8,
@@ -141,21 +217,41 @@ class _TopBar extends StatelessWidget {
           IconButton(
             onPressed: () => Navigator.pop(context),
             icon: Image.asset(
-              'src/features/hicode/icon/kembali.png', // Sesuaikan path
+              'src/features/hicode/icon/kembali.png',
               width: 32,
               height: 32,
               color: Colors.white,
             ),
           ),
-          const Expanded(
-            child: Text('Leaderboard',
-                textAlign: TextAlign.center,
-                style: TextStyle(
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Leaderboard',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white)),
+                    color: Colors.white,
+                  ),
+                ),
+                if (hasCategory)
+                  Text(
+                    categoryName!,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Colors.white70,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(width: 48), // Placeholder
+          const SizedBox(width: 48),
         ],
       ),
     );
@@ -172,7 +268,7 @@ class _FilterButtons extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.2),
+        color: Colors.black.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(30),
       ),
       child: Row(
@@ -355,21 +451,28 @@ class _PodiumPlace extends StatelessWidget {
                 backgroundImage: (hasUser &&
                         user!.profileUrl != null &&
                         user!.profileUrl!.isNotEmpty)
-                    ? NetworkImage(ImageOptimizer.getOptimizedUrl(
-                        user!.profileUrl,
+                    ? ResizeImage(
+                        NetworkImage(ImageOptimizer.getOptimizedUrl(
+                          user!.profileUrl,
+                          width: 120,
+                          quality: 75,
+                        )),
                         width: 120,
-                        quality: 75))
+                      )
                     : null,
-                backgroundColor: Colors.white.withOpacity(0.2),
-                // Tampilkan ikon placeholder jika tidak ada user atau tidak ada gambar
+                onBackgroundImageError: (hasUser &&
+                        user!.profileUrl != null &&
+                        user!.profileUrl!.isNotEmpty)
+                    ? (_, __) {}
+                    : null,
+                backgroundColor: Colors.white.withValues(alpha: 0.2),
                 child: (!hasUser ||
                         user!.profileUrl == null ||
                         user!.profileUrl!.isEmpty)
                     ? Icon(Icons.person,
                         size: 30,
-                        color: Colors.white
-                            .withOpacity(0.5)) // Ikon placeholder abu-abu
-                    : null, // Background fallback
+                        color: Colors.white.withValues(alpha: 0.5))
+                    : null,
               ),
               // Tampilkan mahkota hanya jika ada user
               if (hasUser)
@@ -401,26 +504,24 @@ class _PodiumPlace extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(
-                  hasUser ? 0.2 : 0.1), // Buat lebih transparan jika kosong
+              color: Colors.black.withValues(alpha: hasUser ? 0.2 : 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
-            // Tampilkan skor atau placeholder
             child: Text(hasUser ? '${user!.highestScore} PTS' : '- PTS',
                 style: TextStyle(
-                    color: Colors.white.withOpacity(hasUser ? 1.0 : 0.5),
+                    color: Colors.white.withValues(alpha: hasUser ? 1.0 : 0.5),
                     fontSize: 12)),
           ),
           const SizedBox(height: 8),
           Container(
             height: height,
             decoration: BoxDecoration(
-              // Buat warna lebih transparan jika tidak ada user
               color: const Color.fromARGB(255, 139, 197, 245)
-                  .withOpacity(hasUser ? 1.0 : 0.5),
+                  .withValues(alpha: hasUser ? 1.0 : 0.5),
               border: Border(
                   top: BorderSide(
-                      color: Colors.white.withOpacity(hasUser ? 0.4 : 0.2),
+                      color:
+                          Colors.white.withValues(alpha: hasUser ? 0.4 : 0.2),
                       width: 8)),
               borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(10), topRight: Radius.circular(10)),
@@ -431,7 +532,7 @@ class _PodiumPlace extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 64,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white.withOpacity(hasUser ? 1.0 : 0.5),
+                    color: Colors.white.withValues(alpha: hasUser ? 1.0 : 0.5),
                     shadows: hasUser
                         ? [
                             Shadow(
@@ -474,15 +575,24 @@ class _UserListTile extends StatelessWidget {
           CircleAvatar(
             backgroundImage: (user.profileUrl != null &&
                     user.profileUrl!.isNotEmpty)
-                ? NetworkImage(ImageOptimizer.getOptimizedUrl(user.profileUrl,
-                    width: 100, quality: 75))
+                ? ResizeImage(
+                    NetworkImage(ImageOptimizer.getOptimizedUrl(
+                      user.profileUrl,
+                      width: 100,
+                      quality: 75,
+                    )),
+                    width: 100,
+                  )
+                : null,
+            onBackgroundImageError: (user.profileUrl != null &&
+                    user.profileUrl!.isNotEmpty)
+                ? (_, __) {}
                 : null,
             backgroundColor: Colors.grey.shade400,
             child: (user.profileUrl == null || user.profileUrl!.isEmpty)
                 ? Icon(Icons.person,
-                    size: 20,
-                    color: Colors.white.withOpacity(0.7)) // Ikon default
-                : null, // Background default
+                    size: 20, color: Colors.white.withValues(alpha: 0.7))
+                : null,
           ),
           const SizedBox(width: 16),
           Expanded(

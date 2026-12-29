@@ -49,9 +49,16 @@ class AuthController {
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error memeriksa profil: ${e.toString()}')),
-      );
+      debugPrint('[AuthController] Error checking profile: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Gagal memeriksa profil. Periksa koneksi internet Anda.',
+            ),
+          ),
+        );
+      }
     }
   }
 

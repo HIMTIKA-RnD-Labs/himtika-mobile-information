@@ -6,11 +6,14 @@ class GetLeaderboard {
 
   GetLeaderboard(this.repository);
 
-  // Menerima filter ('all' atau 'weekly')
-  Future<List<LeaderboardEntry>> call(String filter) async {
+  // Menerima filter ('all' atau 'weekly') dan opsional categoryId (per bidang)
+  Future<List<LeaderboardEntry>> call(
+    String filter, {
+    String? categoryId,
+  }) async {
     if (filter != 'all' && filter != 'weekly') {
       throw Exception("Filter tidak valid. Gunakan 'all' atau 'weekly'.");
     }
-    return await repository.getLeaderboard(filter);
+    return await repository.getLeaderboard(filter, categoryId: categoryId);
   }
 }

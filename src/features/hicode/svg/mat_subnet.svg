@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5C6BC0"/>
+      <stop offset="100%" stop-color="#3949AB"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- 4 Subnet blocks -->
+  <rect x="11" y="11" width="17" height="17" rx="5" fill="#FFFFFF"/>
+  <rect x="36" y="11" width="17" height="17" rx="5" fill="#FFFFFF"/>
+  <rect x="11" y="36" width="17" height="17" rx="5" fill="#FFFFFF"/>
+  <rect x="36" y="36" width="17" height="17" rx="5" fill="#FFFFFF"/>
+  <!-- Connector bars -->
+  <path d="M28 19.5H36M28 44.5H36M19.5 28V36M44.5 28V36" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+  <!-- Cutout dots -->
+  <circle cx="19.5" cy="19.5" r="3.5" fill="#3949AB"/>
+  <circle cx="44.5" cy="19.5" r="3.5" fill="#3949AB"/>
+  <circle cx="19.5" cy="44.5" r="3.5" fill="#3949AB"/>
+  <circle cx="44.5" cy="44.5" r="3.5" fill="#3949AB"/>
+</svg>

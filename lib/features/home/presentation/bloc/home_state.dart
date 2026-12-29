@@ -11,6 +11,7 @@ class HomeState extends Equatable {
   final List<HomeBanner> banners;
   final List<Division> divisions;
   final List<Role> currentUserRoles;
+  final String? errorMessage;
 
   const HomeState({
     this.currentUser,
@@ -19,6 +20,7 @@ class HomeState extends Equatable {
     this.banners = const [],
     this.divisions = const [],
     this.currentUserRoles = const [],
+    this.errorMessage,
   });
 
   HomeState copyWith({
@@ -28,6 +30,8 @@ class HomeState extends Equatable {
     List<HomeBanner>? banners,
     List<Division>? divisions,
     List<Role>? currentUserRoles,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return HomeState(
       currentUser: currentUser ?? this.currentUser,
@@ -36,9 +40,18 @@ class HomeState extends Equatable {
       banners: banners ?? this.banners,
       divisions: divisions ?? this.divisions,
       currentUserRoles: currentUserRoles ?? this.currentUserRoles,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 
   @override
-  List<Object?> get props => [currentUser, isPengurus, isLoading, banners, divisions, currentUserRoles];
+  List<Object?> get props => [
+        currentUser,
+        isPengurus,
+        isLoading,
+        banners,
+        divisions,
+        currentUserRoles,
+        errorMessage,
+      ];
 }

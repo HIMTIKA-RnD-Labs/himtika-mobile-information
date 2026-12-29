@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
+import 'package:himtika_mobile_information/features/auth/presentation/pages/onboarding.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/bloc/invitation/invitation_bloc.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/pages/calendar_screen.dart';
 import 'package:himtika_mobile_information/features/home/presentation/pages/home.dart';
@@ -16,6 +18,7 @@ class InvitationHandlerPage extends StatelessWidget {
       child: BlocListener<InvitationBloc, InvitationState>(
         listener: (context, state) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
             if (state.status == InvitationStatus.actionSuccess) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -31,13 +34,23 @@ class InvitationHandlerPage extends StatelessWidget {
             } else if (state.status == InvitationStatus.failure) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(state.errorMessage ?? 'Gagal memproses undangan. Token mungkin sudah tidak valid.'),
+                  content: Text(
+                    state.errorMessage ??
+                        'Gagal memproses undangan. Token mungkin sudah tidak valid.',
+                  ),
                   backgroundColor: Colors.red,
                 ),
               );
-              // Kembalikan pengguna ke halaman utama jika gagal
+              bool hasSession = false;
+              try {
+                hasSession = Supabase.instance.client.auth.currentSession != null;
+              } catch (_) {}
+              // Kembalikan ke HomePage jika sudah login, atau Onboarding jika belum
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const HomePage()),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      hasSession ? const HomePage() : const Onboarding(),
+                ),
                 (route) => false,
               );
             }

@@ -1,22 +1,38 @@
 import 'dart:io';
 import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_category.dart';
-import '../entities/admin_hicode_material.dart';
-import '../entities/hicode_chapter.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_hicode_material.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/hicode_chapter.dart';
 
 abstract class HiCodeManagementRepository {
   Future<List<HiCodeCategory>> getCategories();
-  Future<void> createCategory({required String name, required File iconFile});
-  Future<void> updateCategory({required String id, required String name, File? iconFile});
+  Future<void> createCategory({
+    required String name,
+    File? iconFile,
+    String description = '',
+    String borderColor = '#0175C8',
+    String? shortName,
+    int? order,
+  });
+  Future<void> updateCategory({
+    required String id,
+    required String name,
+    File? iconFile,
+    String? description,
+    String? borderColor,
+    String? shortName,
+    int? order,
+  });
   Future<void> deleteCategory({required String id});
 
   // --- Materi ---
-  Future<List<AdminHiCodeMaterial>> getAdminMaterials();
+  Future<List<AdminHiCodeMaterial>> getAdminMaterials({String? categoryId});
   Future<void> createMaterial({
     required String categoryId,
     required String title,
     required String description,
-    required File imageFile,
+    File? imageFile,
     required String borderColor,
+    int? order,
   });
   Future<void> updateMaterial({
     required String id,
@@ -25,11 +41,9 @@ abstract class HiCodeManagementRepository {
     required String description,
     File? imageFile,
     required String borderColor,
+    int? order,
   });
-  
-  // --- PERBAIKAN DI SINI ---
-  Future<void> deleteMaterial({required String id}); // Ubah dari (String id)
-  // --- AKHIR PERBAIKAN ---
+  Future<void> deleteMaterial({required String id});
 
   // --- Chapter ---
   Future<List<HiCodeChapter>> getChaptersByMaterial(String materialId);

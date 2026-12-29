@@ -8,23 +8,34 @@ abstract class MaterialManagementEvent extends Equatable {
 
 class LoadAdminMaterials extends MaterialManagementEvent {}
 
+class MaterialCategoryFilterChanged extends MaterialManagementEvent {
+  final String? categoryId;
+  const MaterialCategoryFilterChanged(this.categoryId);
+
+  @override
+  List<Object?> get props => [categoryId];
+}
+
 class AddMaterialSubmitted extends MaterialManagementEvent {
   final String categoryId;
   final String title;
   final String description;
-  final File imageFile;
+  final File? imageFile;
   final String borderColor;
+  final int? order;
 
   const AddMaterialSubmitted({
     required this.categoryId,
     required this.title,
     required this.description,
-    required this.imageFile,
+    this.imageFile,
     required this.borderColor,
+    this.order,
   });
 
   @override
-  List<Object?> get props => [categoryId, title, description, imageFile, borderColor];
+  List<Object?> get props =>
+      [categoryId, title, description, imageFile, borderColor, order];
 }
 
 class UpdateMaterialSubmitted extends MaterialManagementEvent {
@@ -32,8 +43,9 @@ class UpdateMaterialSubmitted extends MaterialManagementEvent {
   final String categoryId;
   final String title;
   final String description;
-  final File? imageFile; // Opsional
+  final File? imageFile;
   final String borderColor;
+  final int? order;
 
   const UpdateMaterialSubmitted({
     required this.id,
@@ -42,10 +54,12 @@ class UpdateMaterialSubmitted extends MaterialManagementEvent {
     required this.description,
     this.imageFile,
     required this.borderColor,
+    this.order,
   });
 
   @override
-  List<Object?> get props => [id, categoryId, title, description, imageFile, borderColor];
+  List<Object?> get props =>
+      [id, categoryId, title, description, imageFile, borderColor, order];
 }
 
 class DeleteMaterialPressed extends MaterialManagementEvent {

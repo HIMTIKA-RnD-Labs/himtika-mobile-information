@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#4C1D95"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Crisp white Pandas bars + signature gold & magenta accents -->
+  <rect x="17" y="11" width="7.5" height="15" rx="2.5" fill="#FFFFFF"/>
+  <rect x="17" y="30" width="7.5" height="7" rx="2.5" fill="#FFD43B"/>
+  <rect x="17" y="41" width="7.5" height="12" rx="2.5" fill="#FFFFFF"/>
+  <rect x="28.2" y="17" width="7.5" height="31" rx="2.5" fill="#FFFFFF"/>
+  <rect x="39.5" y="10" width="7.5" height="12" rx="2.5" fill="#FFFFFF"/>
+  <rect x="39.5" y="26" width="7.5" height="7" rx="2.5" fill="#F43F5E"/>
+  <rect x="39.5" y="37" width="7.5" height="16" rx="2.5" fill="#FFFFFF"/>
+</svg>

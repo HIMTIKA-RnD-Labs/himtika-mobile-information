@@ -24,6 +24,15 @@ class FilterChanged extends QuestionBankEvent {
 
 // --- GANTI RelatedIdFilterChanged DENGAN DUA EVENT INI ---
 
+// Dipanggil saat dropdown "Filter Bidang" berubah (untuk Semua / Ujian Akhir)
+class CategoryFilterChanged extends QuestionBankEvent {
+  final String? categoryId; // null jika memilih "Semua Bidang"
+  const CategoryFilterChanged(this.categoryId);
+
+  @override
+  List<Object?> get props => [categoryId];
+}
+
 // Dipanggil saat dropdown "Filter Materi" (Dropdown 1) berubah
 class MaterialFilterChanged extends QuestionBankEvent {
   final String? materialId; // null jika memilih "Semua Materi"

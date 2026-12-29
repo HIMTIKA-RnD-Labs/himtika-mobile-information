@@ -51,6 +51,7 @@ class AuthRemoteDataSource {
       supabase.OAuthProvider.google,
       // FIX: Tambahkan redirectTo secara eksplisit
       redirectTo: 'io.supabase.flutter://login-callback',
+      queryParams: const {'prompt': 'select_account'},
     );
   }
 

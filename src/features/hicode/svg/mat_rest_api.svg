@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Crisp white cloud -->
+  <path d="M19.5 47H45.5C51 47 55.5 42.8 55.5 37.5C55.5 32.8 52 28.9 47.4 28.2C46.2 20.6 39.7 15 31.8 15C25.2 15 19.6 19 17.3 24.8C12.2 25.5 8.5 29.8 8.5 35.1C8.5 41.7 13.5 47 19.5 47Z" fill="#FFFFFF"/>
+  <!-- Bidirectional API arrows cutout -->
+  <path d="M23 31H38.5M35 27L39.5 31L35 35" stroke="#0284C7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41 39.5H25.5M29 35.5L24.5 39.5L29 43.5" stroke="#0284C7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

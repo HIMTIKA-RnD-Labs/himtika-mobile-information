@@ -33,8 +33,8 @@ class HicodeAdminHomeScreen extends StatelessWidget {
             _buildMenuCard(
               context: context,
               icon: Icons.category_outlined,
-              title: 'Kelola Kategori',
-              subtitle: 'Atur pengelompokan materi (HTML, CSS, dll).',
+              title: 'Kelola Bidang (Kategori)',
+              subtitle: 'Atur bidang pembelajaran (Web Dev, Networking, Data Science, AI).',
               gradientColors: [himfoLightBlue, himfoBlue],
               onTap: () {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoryManagementScreen()));

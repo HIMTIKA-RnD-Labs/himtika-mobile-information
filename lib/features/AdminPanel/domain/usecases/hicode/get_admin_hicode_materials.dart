@@ -5,7 +5,7 @@ class GetAdminHiCodeMaterials {
   final HiCodeManagementRepository repository;
   GetAdminHiCodeMaterials(this.repository);
 
-  Future<List<AdminHiCodeMaterial>> call() {
-    return repository.getAdminMaterials();
+  Future<List<AdminHiCodeMaterial>> call({String? categoryId}) {
+    return repository.getAdminMaterials(categoryId: categoryId);
   }
 }

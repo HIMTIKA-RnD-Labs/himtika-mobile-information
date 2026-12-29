@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- White Cloud -->
+  <path d="M19.5 38H45C49.7 38 53.5 34.4 53.5 29.8C53.5 25.6 50.3 22.1 46.2 21.5C45 15.2 39.4 10.5 32.6 10.5C26.9 10.5 22 14 20 19.1C15.6 19.7 12.2 23.4 12.2 28C12.2 33.6 15.4 38 19.5 38Z" fill="#FFFFFF"/>
+  <!-- Connected edge nodes -->
+  <path d="M21.5 38V46M32 38V48.5M42.5 38V46" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="21.5" cy="49.5" r="4" fill="#FFFFFF"/>
+  <circle cx="32" cy="52" r="4" fill="#FFFFFF"/>
+  <circle cx="42.5" cy="49.5" r="4" fill="#FFFFFF"/>
+</svg>

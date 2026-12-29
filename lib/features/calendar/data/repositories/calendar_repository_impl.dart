@@ -37,24 +37,29 @@ class CalendarRepositoryImpl implements CalendarRepository {
       final currentUserRole = item['currentUserRole'] as String? ?? 'viewer';
 
       final workspace = Workspace(
-        id: workspaceData['id'],
-        title: workspaceData['title'] ?? 'Tanpa Judul',
-        description: workspaceData['description'] ?? '',
-        ownerId: workspaceData['owner_id'],
-        lastUpdated: workspaceData['last_updated'] != null ? DateTime.parse(workspaceData['last_updated']) : null,
+        id: (workspaceData['id'] ?? '').toString(),
+        title: (workspaceData['title'] as String?) ?? 'Tanpa Judul',
+        description: (workspaceData['description'] as String?) ?? '',
+        ownerId: (workspaceData['owner_id'] ?? '').toString(),
+        lastUpdated: workspaceData['last_updated'] != null
+            ? DateTime.tryParse(workspaceData['last_updated'].toString())
+            : null,
       );
 
-      // Mapping ke WorkspaceMember
-      final allMembers = membersData.map((memberJson) {
-        final memberMap = memberJson as Map<String, dynamic>;
-        final userData = memberMap['user_data'] as Map<String, dynamic>;
-        final role = memberMap['role'] as String;
-        
-        return WorkspaceMember(
-          user: UserModel.fromMap(userData),
-          role: role,
+      // Mapping ke WorkspaceMember (skip member yang user_data-nya null / terhapus)
+      final allMembers = <WorkspaceMember>[];
+      for (final memberJson in membersData) {
+        if (memberJson is! Map<String, dynamic>) continue;
+        final userData = memberJson['user_data'];
+        if (userData is! Map<String, dynamic>) continue;
+        final role = (memberJson['role'] as String?) ?? 'viewer';
+        allMembers.add(
+          WorkspaceMember(
+            user: UserModel.fromMap(userData),
+            role: role,
+          ),
         );
-      }).toList();
+      }
 
       // PERBAIKAN UTAMA DI SINI:
       // Saring daftar anggota untuk mengecualikan pengguna saat ini
@@ -72,23 +77,22 @@ class CalendarRepositoryImpl implements CalendarRepository {
   Future<List<Event>> getEvents(String workspaceId, DateTime startDate, DateTime endDate) async {
     final data = await remoteDatasource.getEvents(workspaceId, startDate, endDate);
     return data.map((json) {
-      // PERBAIKAN UTAMA ADA DI SINI
-      // Ambil list dari json
       final remindersRaw = json['reminder_minutes_before'] as List<dynamic>?;
-      // Lakukan konversi tipe data dengan aman
-      final List<int>? reminders = remindersRaw?.map((item) => item as int).toList();
+      final List<int>? reminders =
+          remindersRaw?.whereType<num>().map((item) => item.toInt()).toList();
 
       return Event(
-        id: json['id'],
-        workspaceId: json['workspace_id'],
-        createdBy: json['created_by'],
-        title: json['title'],
-        description: json['description'],
-        startTime: DateTime.parse(json['start_time']),
-        endTime: DateTime.parse(json['end_time']),
-        createdAt: DateTime.parse(json['created_at']),
-        recurrenceId: json['recurrence_id'],
-        reminderMinutesBefore: reminders, // Gunakan list yang sudah dikonversi
+        id: (json['id'] ?? '').toString(),
+        workspaceId: (json['workspace_id'] ?? '').toString(),
+        createdBy: (json['created_by'] ?? '').toString(),
+        title: (json['title'] as String?) ?? '',
+        description: json['description'] as String?,
+        startTime: DateTime.parse(json['start_time'].toString()),
+        endTime: DateTime.parse(json['end_time'].toString()),
+        createdAt: DateTime.tryParse((json['created_at'] ?? '').toString()) ??
+            DateTime.now(),
+        recurrenceId: json['recurrence_id'] as String?,
+        reminderMinutesBefore: reminders,
       );
     }).toList();
   }
@@ -171,14 +175,15 @@ class CalendarRepositoryImpl implements CalendarRepository {
       final inviterData = json['inviter'] as Map<String, dynamic>?;
 
       return Invitation(
-        id: json['id'],
-        workspaceId: json['workspace_id'],
-        // Berikan nilai default jika data relasional (workspace) null
-        workspaceTitle: workspaceData?['title'] ?? 'Workspace Telah Dihapus',
-        // Berikan nilai default jika data relasional (inviter) null
-        inviterName: inviterData?['full_name'] ?? 'Pengguna Tidak Dikenal',
-        roleToGrant: json['role_to_grant'],
-        createdAt: DateTime.parse(json['created_at']),
+        id: (json['id'] ?? '').toString(),
+        workspaceId: (json['workspace_id'] ?? '').toString(),
+        workspaceTitle:
+            (workspaceData?['title'] as String?) ?? 'Workspace Telah Dihapus',
+        inviterName:
+            (inviterData?['full_name'] as String?) ?? 'Pengguna Tidak Dikenal',
+        roleToGrant: (json['role_to_grant'] as String?) ?? 'viewer',
+        createdAt: DateTime.tryParse((json['created_at'] ?? '').toString()) ??
+            DateTime.now(),
       );
     }).toList();
   }

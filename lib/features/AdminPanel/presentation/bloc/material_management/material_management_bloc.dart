@@ -33,9 +33,20 @@ class MaterialManagementBloc
         _updateHiCodeMaterial = updateHiCodeMaterial,
         super(const MaterialManagementState()) {
     on<LoadAdminMaterials>(_onLoadAdminMaterials);
+    on<MaterialCategoryFilterChanged>(_onCategoryFilterChanged);
     on<AddMaterialSubmitted>(_onAddMaterial);
     on<DeleteMaterialPressed>(_onDeleteMaterial);
     on<UpdateMaterialSubmitted>(_onUpdateMaterial);
+  }
+
+  void _onCategoryFilterChanged(
+    MaterialCategoryFilterChanged event,
+    Emitter<MaterialManagementState> emit,
+  ) {
+    emit(state.copyWith(
+      selectedCategoryId: event.categoryId,
+      clearCategoryFilter: event.categoryId == null,
+    ));
   }
 
   Future<void> _onLoadAdminMaterials(
@@ -57,7 +68,9 @@ class MaterialManagementBloc
       ));
     } catch (e) {
       emit(state.copyWith(
-          status: MaterialManagementStatus.failure, errorMessage: e.toString()));
+        status: MaterialManagementStatus.failure,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      ));
     }
   }
 
@@ -71,24 +84,9 @@ class MaterialManagementBloc
         description: event.description,
         imageFile: event.imageFile,
         borderColor: event.borderColor,
+        order: event.order,
       );
-      add(LoadAdminMaterials()); // Muat ulang daftar setelah berhasil
-    } catch (e) {
-      emit(state.copyWith(
-          status: MaterialManagementStatus.failure,
-          errorMessage: e.toString().replaceFirst('Exception: ', '')));
-      // Kembali ke success agar UI tidak stuck di loading
-      emit(state.copyWith(status: MaterialManagementStatus.success));
-    }
-  }
-
-  // --- HANDLER BARU UNTUK DELETE ---
-  Future<void> _onDeleteMaterial(
-      DeleteMaterialPressed event, Emitter<MaterialManagementState> emit) async {
-    emit(state.copyWith(status: MaterialManagementStatus.loading));
-    try {
-      await _deleteHiCodeMaterial(id: event.id);
-      add(LoadAdminMaterials()); 
+      add(LoadAdminMaterials());
     } catch (e) {
       emit(state.copyWith(
         status: MaterialManagementStatus.failure,
@@ -98,9 +96,23 @@ class MaterialManagementBloc
     }
   }
 
-  // --- HANDLER BARU UNTUK UPDATE ---
-  Future<void> _onUpdateMaterial(
-      UpdateMaterialSubmitted event, Emitter<MaterialManagementState> emit) async {
+  Future<void> _onDeleteMaterial(
+      DeleteMaterialPressed event, Emitter<MaterialManagementState> emit) async {
+    emit(state.copyWith(status: MaterialManagementStatus.loading));
+    try {
+      await _deleteHiCodeMaterial(id: event.id);
+      add(LoadAdminMaterials());
+    } catch (e) {
+      emit(state.copyWith(
+        status: MaterialManagementStatus.failure,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      ));
+      emit(state.copyWith(status: MaterialManagementStatus.success));
+    }
+  }
+
+  Future<void> _onUpdateMaterial(UpdateMaterialSubmitted event,
+      Emitter<MaterialManagementState> emit) async {
     emit(state.copyWith(status: MaterialManagementStatus.loading));
     try {
       await _updateHiCodeMaterial(
@@ -110,8 +122,9 @@ class MaterialManagementBloc
         description: event.description,
         imageFile: event.imageFile,
         borderColor: event.borderColor,
+        order: event.order,
       );
-      add(LoadAdminMaterials()); 
+      add(LoadAdminMaterials());
     } catch (e) {
       emit(state.copyWith(
         status: MaterialManagementStatus.failure,

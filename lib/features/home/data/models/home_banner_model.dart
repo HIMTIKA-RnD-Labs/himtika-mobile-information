@@ -12,12 +12,12 @@ class HomeBannerModel extends HomeBanner {
 
   factory HomeBannerModel.fromMap(Map<String, dynamic> map) {
     return HomeBannerModel(
-      id: map['id'],
-      title: map['title'],
-      imageUrl: map['image_url'],
-      order: map['order'],
-      subtitle: map['subtitle'],
-      linkUrl: map['link_url'],
+      id: map['id']?.toString() ?? '',
+      title: map['title']?.toString() ?? '',
+      imageUrl: map['image_url']?.toString() ?? '',
+      order: (map['order'] as num?)?.toInt() ?? 0,
+      subtitle: map['subtitle']?.toString(),
+      linkUrl: map['link_url']?.toString(),
     );
   }
 }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#00ACC1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Chip pins -->
+  <path d="M23 9V15M32 9V15M41 9V15M23 49V55M32 49V55M41 49V55M9 23H15M9 32H15M9 41H15M49 23H55M49 32H55M49 41H55" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Chip frame -->
+  <rect x="15.5" y="15.5" width="33" height="33" rx="7.5" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="3"/>
+  <!-- AI Core Star -->
+  <path d="M32 21.5L35 29L42.5 32L35 35L32 42.5L29 35L21.5 32L29 29L32 21.5Z" fill="#FFFFFF"/>
+</svg>

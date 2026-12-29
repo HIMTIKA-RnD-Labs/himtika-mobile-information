@@ -5,15 +5,14 @@ import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/a
 import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/hicode_chapter.dart';
 import 'package:himtika_mobile_information/features/hicode/data/models/hicode_category_model.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_category.dart';
-import '../../domain/repositories/hicode_management_repository.dart';
-import '../datasources/hicode_management_remote_datasource.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/domain/repositories/hicode_management_repository.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/data/datasources/hicode_management_remote_datasource.dart';
 
 class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
   final HiCodeManagementRemoteDatasource remoteDatasource;
 
   HiCodeManagementRepositoryImpl({required this.remoteDatasource});
 
-  // --- Existing Kategori Methods ---
   @override
   Future<List<HiCodeCategory>> getCategories() async {
     final data = await remoteDatasource.getCategories();
@@ -21,18 +20,51 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
   }
 
   @override
-  Future<void> createCategory({required String name, required File iconFile}) async {
-    final iconUrl = await remoteDatasource.uploadIcon(iconFile: iconFile);
-    await remoteDatasource.createCategory(name: name, iconUrl: iconUrl);
+  Future<void> createCategory({
+    required String name,
+    File? iconFile,
+    String description = '',
+    String borderColor = '#0175C8',
+    String? shortName,
+    int? order,
+  }) async {
+    String iconUrl = '';
+    if (iconFile != null) {
+      iconUrl = await remoteDatasource.uploadIcon(iconFile: iconFile);
+    }
+    await remoteDatasource.createCategory(
+      name: name,
+      iconUrl: iconUrl,
+      description: description,
+      borderColor: borderColor,
+      shortName: shortName,
+      order: order,
+    );
   }
 
   @override
-  Future<void> updateCategory({required String id, required String name, File? iconFile}) async {
+  Future<void> updateCategory({
+    required String id,
+    required String name,
+    File? iconFile,
+    String? description,
+    String? borderColor,
+    String? shortName,
+    int? order,
+  }) async {
     String? newIconUrl;
     if (iconFile != null) {
       newIconUrl = await remoteDatasource.uploadIcon(iconFile: iconFile);
     }
-    await remoteDatasource.updateCategory(id: id, name: name, iconUrl: newIconUrl);
+    await remoteDatasource.updateCategory(
+      id: id,
+      name: name,
+      iconUrl: newIconUrl,
+      description: description,
+      borderColor: borderColor,
+      shortName: shortName,
+      order: order,
+    );
   }
 
   @override
@@ -40,10 +72,12 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
     return remoteDatasource.deleteCategory(id: id);
   }
 
-  // --- Existing Materi Methods ---
   @override
-  Future<List<AdminHiCodeMaterial>> getAdminMaterials() async {
-    final data = await remoteDatasource.getAdminMaterials();
+  Future<List<AdminHiCodeMaterial>> getAdminMaterials({
+    String? categoryId,
+  }) async {
+    final data =
+        await remoteDatasource.getAdminMaterials(categoryId: categoryId);
     return data.map((map) => AdminHiCodeMaterialModel.fromMap(map)).toList();
   }
 
@@ -52,16 +86,23 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
     required String categoryId,
     required String title,
     required String description,
-    required File imageFile,
+    File? imageFile,
     required String borderColor,
+    int? order,
   }) async {
-    final imageUrl = await remoteDatasource.uploadMaterialImage(imageFile: imageFile);
+    String imageUrl = '';
+    if (imageFile != null) {
+      imageUrl = await remoteDatasource.uploadMaterialImage(
+        imageFile: imageFile,
+      );
+    }
     await remoteDatasource.createMaterial(
       categoryId: categoryId,
       title: title,
       description: description,
       imageUrl: imageUrl,
       borderColor: borderColor,
+      order: order,
     );
   }
 
@@ -73,10 +114,13 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
     required String description,
     File? imageFile,
     required String borderColor,
+    int? order,
   }) async {
     String? newImageUrl;
     if (imageFile != null) {
-      newImageUrl = await remoteDatasource.uploadMaterialImage(imageFile: imageFile);
+      newImageUrl = await remoteDatasource.uploadMaterialImage(
+        imageFile: imageFile,
+      );
     }
     await remoteDatasource.updateMaterial(
       id: id,
@@ -85,6 +129,7 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
       description: description,
       imageUrl: newImageUrl,
       borderColor: borderColor,
+      order: order,
     );
   }
 
@@ -96,7 +141,6 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
   @override
   Future<List<HiCodeChapter>> getChaptersByMaterial(String materialId) async {
     final data = await remoteDatasource.getChaptersByMaterial(materialId);
-    // Pastikan HiCodeChapterModel.fromMap sudah diupdate
     return data.map((map) => HiCodeChapterModel.fromMap(map)).toList();
   }
 

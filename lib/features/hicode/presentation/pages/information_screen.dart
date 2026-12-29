@@ -22,47 +22,47 @@ class InformationScreen extends StatelessWidget {
                   children: [
                     _buildSectionTitle('Selamat Datang di HiCode'),
                     _buildParagraph(
-                        'HiCode adalah platform pembelajaran interaktif yang dirancang untuk membantumu memahami dasar-dasar pemrograman secara bertahap dan sistematis.'),
+                        'HiCode adalah platform pembelajaran interaktif multi-bidang yang dirancang untuk membantumu memahami pemrograman dan teknologi secara bertahap dan terarah.'),
                     const SizedBox(height: 24),
-                    _buildSectionTitle('Tentang HiCode'),
+                    _buildSectionTitle('Bidang Pembelajaran HiCode'),
                     _buildParagraph(
-                        'HiCode menyediakan materi pemrograman dasar yang terbagi ke dalam empat topik utama:'),
-                    _buildBulletPoint('HTML'),
-                    _buildBulletPoint('CSS'),
-                    _buildBulletPoint('JavaScript'),
-                    _buildBulletPoint('C++'),
+                        'HiCode menyediakan jalur belajar yang terbagi ke dalam empat bidang utama:'),
+                    _buildBulletPoint('Web Development (HTML, CSS, JavaScript, Git & GitHub, REST API)'),
+                    _buildBulletPoint('Networking (Dasar Jaringan, Model OSI, TCP/IP, Subnetting, Routing, Network Security)'),
+                    _buildBulletPoint('Data Science (Python, NumPy, Pandas, Visualisasi Data, Statistik, Machine Learning)'),
+                    _buildBulletPoint('Artificial Intelligence (C++, Arduino, Sensor & Aktuator, IoT, Dasar AI)'),
                     _buildParagraph(
-                        'Setiap topik terdiri dari beberapa bab yang disusun berurutan. Kamu harus menyelesaikan materi dan kuis pada satu bab sebelum dapat membuka bab berikutnya.'),
+                        'Kamu bebas memilih bidang dan materi mana saja yang ingin dipelajari terlebih dahulu. Di dalam setiap materi, chapter disusun berurutan sehingga kamu perlu menyelesaikan satu chapter sebelum membuka chapter berikutnya.'),
                     const SizedBox(height: 24),
-                    _buildSectionTitle('Sistem Level dan Penguncian'),
+                    _buildSectionTitle('Sistem Penguncian dan Progres'),
                     _buildBulletPoint(
-                        'Setiap bab akan terbuka setelah kamu membaca materi sebelumnya dan menyelesaikan kuisnya.'),
+                        'Setiap chapter terbuka secara berurutan setelah kamu membaca materi hingga selesai dan lulus kuis chapter.'),
                     _buildBulletPoint(
-                        'Setelah seluruh bab dalam satu topik selesai, kamu akan mendapatkan akses ke Latihan Soal Final.'),
+                        'Setelah seluruh chapter dalam satu materi selesai, Latihan Soal Final untuk materi tersebut akan terbuka.'),
                     _buildBulletPoint(
-                        'Jika semua topik telah diselesaikan, kamu dapat mengikuti Ujian Akhir HiCode.'),
+                        'Setelah semua materi dalam suatu bidang lulus Latihan Soal Final, kamu dapat mengikuti Ujian Akhir Bidang tersebut.'),
                     const SizedBox(height: 24),
-                    _buildSectionTitle('Quiz dan Latihan'),
+                    _buildSectionTitle('Quiz, Latihan Final, dan Ujian Akhir'),
                     _buildBulletPoint(
-                        'Setiap bab dilengkapi dengan kuis singkat (2 soal).'),
+                        'Setiap chapter dilengkapi dengan kuis singkat untuk memastikan pemahamanmu (100% benar untuk lanjut).'),
                     _buildBulletPoint(
-                        'Setelah semua kuis dalam satu topik selesai, kamu dapat mengerjakan Latihan Soal Final (5–10 soal).'),
+                        'Latihan Soal Final menguji pemahaman satu materi secara menyeluruh (minimal 60% benar untuk lulus).'),
                     _buildBulletPoint(
-                        'Ujian Akhir terdiri dari 20–40 soal yang mencakup semua topik.'),
+                        'Ujian Akhir Bidang terdiri dari hingga 30 soal pilihan ganda berdurasi 30 menit (minimal 15 benar untuk lulus) dengan periode cooldown 1 kali per minggu per bidang.'),
                     const SizedBox(height: 24),
                     _buildSectionTitle('Penilaian dan Leaderboard'),
                     _buildBulletPoint(
-                        'Skor ujian didasarkan pada tingkat kesulitan soal dan kecepatan menjawab.'),
+                        'Skor ujian dihitung berdasarkan tingkat kesulitan soal serta kecepatan pengerjaan.'),
                     _buildBulletPoint(
-                        'Leaderboard akan menampilkan peserta dengan skor tertinggi.'),
+                        'Setiap bidang memiliki Leaderboard masing-masing (All Time dan Weekly) untuk menampilkan peserta dengan skor tertinggi.'),
                     _buildBulletPoint(
-                        'Hanya skor tertinggi yang dicatat jika kamu mengulang ujian.'),
+                        'Hanya skor terbaik dan waktu tercepatmu yang dicatat jika kamu mengulang ujian di bidang yang sama.'),
                     const SizedBox(height: 24),
-                    _buildSectionTitle('Penilaian dan Leaderboard'),
+                    _buildSectionTitle('Penyimpanan Progres Otomatis'),
                     _buildParagraph(
-                        'Perkembanganmu akan tercatat secara otomatis. Kamu bisa melihat sejauh mana progres yang telah dicapai dan materi mana yang sudah diselesaikan.'),
+                        'Seluruh progres belajarmu — mulai dari posisi baca chapter, kelulusan kuis, hingga skor ujian akhir — tersimpan otomatis di akunmu sehingga tetap aman meski kamu keluar aplikasi atau berganti perangkat.'),
                     _buildParagraph(
-                        'Mulailah dari topik pertama dan ikuti alurnya hingga tuntas. HiCode akan membimbingmu langkah demi langkah untuk menjadi lebih mahir dalam pemrograman.'),
+                        'Pilih bidang yang paling menarik bagimu dan mulai perjalanan belajarmu bersama HiCode!'),
 
                     const SizedBox(height: 80), // Beri ruang ekstra di bawah
                   ],

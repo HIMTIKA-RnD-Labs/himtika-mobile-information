@@ -1,6 +1,5 @@
-part of 'question_bank_bloc.dart'; // Pastikan ini 'part of'
+part of 'question_bank_bloc.dart';
 
-// (Enum QuestionBankStatus dan QuestionBankFilter tetap sama)
 enum QuestionBankStatus {
   initial,
   loading,
@@ -9,19 +8,19 @@ enum QuestionBankStatus {
   submitting,
   fetchingDetails
 }
-enum QuestionBankFilter { all, quiz, finalPractice, overallExam }
 
+enum QuestionBankFilter { all, quiz, finalPractice, overallExam }
 
 class QuestionBankState extends Equatable {
   final QuestionBankStatus status;
   final List<AdminQuestion> questions;
   final String? errorMessage;
-  // --- PERUBAHAN TIPE DATA DI SINI ---
-  final Map<String, AdminChapterMapEntry> chaptersMap; // Map<ChapterID, (Title, MaterialID)>
-  // --- AKHIR PERUBAHAN ---
-  final Map<String, String> materialsMap; // Map<MaterialID, Title>
+  final Map<String, AdminChapterMapEntry> chaptersMap;
+  final Map<String, String> materialsMap;
+  final Map<String, String> categoriesMap;
   final AdminQuestionDetail? questionDetail;
   final QuestionBankFilter filter;
+  final String? selectedCategoryId;
   final String? selectedMaterialId;
   final String? selectedChapterId;
 
@@ -29,10 +28,12 @@ class QuestionBankState extends Equatable {
     this.status = QuestionBankStatus.initial,
     this.questions = const [],
     this.errorMessage,
-    this.chaptersMap = const {}, // <-- Tetap default ke map kosong
+    this.chaptersMap = const {},
     this.materialsMap = const {},
+    this.categoriesMap = const {},
     this.questionDetail,
     this.filter = QuestionBankFilter.all,
+    this.selectedCategoryId,
     this.selectedMaterialId,
     this.selectedChapterId,
   });
@@ -42,13 +43,16 @@ class QuestionBankState extends Equatable {
     List<AdminQuestion>? questions,
     String? errorMessage,
     bool clearError = false,
-    Map<String, AdminChapterMapEntry>? chaptersMap, // <-- Ubah Tipe Map
+    Map<String, AdminChapterMapEntry>? chaptersMap,
     Map<String, String>? materialsMap,
+    Map<String, String>? categoriesMap,
     AdminQuestionDetail? questionDetail,
     bool clearDetail = false,
     QuestionBankFilter? filter,
+    String? selectedCategoryId,
     String? selectedMaterialId,
     String? selectedChapterId,
+    bool clearCategoryFilter = false,
     bool clearMaterialFilter = false,
     bool clearChapterFilter = false,
   }) {
@@ -56,11 +60,15 @@ class QuestionBankState extends Equatable {
       status: status ?? this.status,
       questions: questions ?? this.questions,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      chaptersMap: chaptersMap ?? this.chaptersMap, // <-- Ubah Tipe Map
+      chaptersMap: chaptersMap ?? this.chaptersMap,
       materialsMap: materialsMap ?? this.materialsMap,
+      categoriesMap: categoriesMap ?? this.categoriesMap,
       questionDetail:
           clearDetail ? null : (questionDetail ?? this.questionDetail),
       filter: filter ?? this.filter,
+      selectedCategoryId: clearCategoryFilter
+          ? null
+          : (selectedCategoryId ?? this.selectedCategoryId),
       selectedMaterialId: clearMaterialFilter
           ? null
           : (selectedMaterialId ?? this.selectedMaterialId),
@@ -75,11 +83,13 @@ class QuestionBankState extends Equatable {
         status,
         questions,
         errorMessage,
-        chaptersMap, // <-- Tipe sudah baru
+        chaptersMap,
         materialsMap,
+        categoriesMap,
         questionDetail,
         filter,
+        selectedCategoryId,
         selectedMaterialId,
-        selectedChapterId
+        selectedChapterId,
       ];
 }

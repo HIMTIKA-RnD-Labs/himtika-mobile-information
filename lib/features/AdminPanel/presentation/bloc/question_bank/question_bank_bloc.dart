@@ -6,11 +6,13 @@ import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/q
 import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_chapter_map_entry.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/create_question_with_options.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/get_admin_questions.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/get_hicode_categories.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/update_question_with_options.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/delete_question.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/get_question_details.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/get_all_admin_chapters_map.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/get_all_admin_materials_map.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_category.dart';
 
 part 'question_bank_event.dart';
 part 'question_bank_state.dart';
@@ -23,6 +25,7 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
   final GetQuestionDetails _getQuestionDetails;
   final GetAllAdminChaptersMap _getAllAdminChaptersMap;
   final GetAllAdminMaterialsMap _getAllAdminMaterialsMap;
+  final GetHiCodeCategories _getHiCodeCategories;
 
   QuestionBankBloc({
     required GetAdminQuestions getAdminQuestions,
@@ -32,6 +35,7 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
     required GetQuestionDetails getQuestionDetails,
     required GetAllAdminChaptersMap getAllAdminChaptersMap,
     required GetAllAdminMaterialsMap getAllAdminMaterialsMap,
+    required GetHiCodeCategories getHiCodeCategories,
   })  : _getAdminQuestions = getAdminQuestions,
         _createQuestionWithOptions = createQuestionWithOptions,
         _updateQuestionWithOptions = updateQuestionWithOptions,
@@ -39,14 +43,14 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
         _getQuestionDetails = getQuestionDetails,
         _getAllAdminChaptersMap = getAllAdminChaptersMap,
         _getAllAdminMaterialsMap = getAllAdminMaterialsMap,
+        _getHiCodeCategories = getHiCodeCategories,
         super(const QuestionBankState()) {
-    // Daftarkan semua handler
     on<LoadAdminQuestions>(_onLoadAdminQuestions);
     on<FilterChanged>(_onFilterChanged);
+    on<CategoryFilterChanged>(_onCategoryFilterChanged);
     on<MaterialFilterChanged>(_onMaterialFilterChanged);
     on<ChapterFilterChanged>(_onChapterFilterChanged);
 
-    // Handler sisa
     on<AddQuestionSubmitted>(_onAddQuestionSubmitted);
     on<LoadDropdownData>(_onLoadDropdownData);
     on<EditQuestionSubmitted>(_onEditQuestionSubmitted);
@@ -58,131 +62,150 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
     LoadAdminQuestions event,
     Emitter<QuestionBankState> emit,
   ) async {
-    // Ambil semua filter dari state
     final filterToUse = state.filter;
+    final categoryIdToUse = state.selectedCategoryId;
     final materialIdToUse = state.selectedMaterialId;
     final chapterIdToUse = state.selectedChapterId;
 
-    // Tentukan filter string (untuk RPC)
     String? filterString;
     if (filterToUse == QuestionBankFilter.quiz) filterString = 'QUIZ';
-    if (filterToUse == QuestionBankFilter.finalPractice)
+    if (filterToUse == QuestionBankFilter.finalPractice) {
       filterString = 'FINAL_PRACTICE';
-    if (filterToUse == QuestionBankFilter.overallExam)
+    }
+    if (filterToUse == QuestionBankFilter.overallExam) {
       filterString = 'OVERALL_EXAM';
+    }
 
-    // --- LOGIKA BARU UNTUK relatedId ---
     String? relatedIdToUse;
+    String? rpcCategoryId;
+
     if (filterToUse == QuestionBankFilter.quiz) {
-      // Jika Kuis, prioritaskan filter Chapter.
-      // Jika filter Chapter null (Semua Chapter), gunakan filter Materi (bisa null juga).
       relatedIdToUse = chapterIdToUse ?? materialIdToUse;
     } else if (filterToUse == QuestionBankFilter.finalPractice) {
-      // Jika Latihan Final, hanya gunakan filter Materi.
       relatedIdToUse = materialIdToUse;
+    } else if (filterToUse == QuestionBankFilter.overallExam ||
+        filterToUse == QuestionBankFilter.all) {
+      rpcCategoryId = categoryIdToUse;
     }
-    // Jika 'All' atau 'OverallExam', relatedIdToUse tetap null
-    // --- AKHIR LOGIKA BARU ---
 
     emit(state.copyWith(status: QuestionBankStatus.loading, clearError: true));
 
     try {
-      if (state.chaptersMap.isEmpty || state.materialsMap.isEmpty) {
+      if (state.chaptersMap.isEmpty ||
+          state.materialsMap.isEmpty ||
+          state.categoriesMap.isEmpty) {
         add(const LoadDropdownData());
       }
 
       final questions = await _getAdminQuestions(
         questionType: filterString,
-        relatedId: relatedIdToUse, // <-- Kirim relatedId final
+        relatedId: relatedIdToUse,
+        categoryId: rpcCategoryId,
       );
 
       emit(state.copyWith(
-          status: QuestionBankStatus.success, questions: questions));
+        status: QuestionBankStatus.success,
+        questions: questions,
+      ));
     } catch (e) {
       emit(state.copyWith(
-          status: QuestionBankStatus.failure,
-          errorMessage: e.toString().replaceFirst('Exception: ', '')));
+        status: QuestionBankStatus.failure,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      ));
     }
   }
 
-  // Saat filter TIPE SOAL berubah
   Future<void> _onFilterChanged(
     FilterChanged event,
     Emitter<QuestionBankState> emit,
   ) async {
-    // Reset kedua filter (Materi dan Chapter)
     emit(state.copyWith(
       filter: event.filter,
-      clearMaterialFilter: true, // <-- Reset filter materi
-      clearChapterFilter: true, // <-- Reset filter chapter
+      clearCategoryFilter: true,
+      clearMaterialFilter: true,
+      clearChapterFilter: true,
     ));
-    add(const LoadAdminQuestions()); // Muat ulang data
+    add(const LoadAdminQuestions());
   }
 
-  // Saat filter MATERI berubah
+  Future<void> _onCategoryFilterChanged(
+    CategoryFilterChanged event,
+    Emitter<QuestionBankState> emit,
+  ) async {
+    emit(state.copyWith(
+      selectedCategoryId: event.categoryId,
+      clearCategoryFilter: event.categoryId == null,
+    ));
+    add(const LoadAdminQuestions());
+  }
+
   Future<void> _onMaterialFilterChanged(
     MaterialFilterChanged event,
     Emitter<QuestionBankState> emit,
   ) async {
-    // Set Materi baru, dan RESET filter Chapter
     emit(state.copyWith(
-      selectedMaterialId: event.materialId, // Set materi
-      clearChapterFilter: true, // <-- Reset filter chapter
-      clearMaterialFilter: event.materialId == null, // Handle jika memilih "Semua"
+      selectedMaterialId: event.materialId,
+      clearChapterFilter: true,
+      clearMaterialFilter: event.materialId == null,
     ));
-    add(const LoadAdminQuestions()); // Muat ulang data
+    add(const LoadAdminQuestions());
   }
 
-  // Saat filter CHAPTER berubah
   Future<void> _onChapterFilterChanged(
     ChapterFilterChanged event,
     Emitter<QuestionBankState> emit,
   ) async {
-    // Set Chapter baru
     emit(state.copyWith(
-      selectedChapterId: event.chapterId, // Set chapter
-      clearChapterFilter: event.chapterId == null, // Handle jika memilih "Semua"
+      selectedChapterId: event.chapterId,
+      clearChapterFilter: event.chapterId == null,
     ));
-    add(const LoadAdminQuestions()); // Muat ulang data
+    add(const LoadAdminQuestions());
   }
 
-  // Handler LoadDropdownData perlu diubah untuk memakai tipe Map baru
   Future<void> _onLoadDropdownData(
     LoadDropdownData event,
     Emitter<QuestionBankState> emit,
   ) async {
     try {
-      final chaptersFuture = _getAllAdminChaptersMap();
-      final materialsFuture = _getAllAdminMaterialsMap();
-      final results = await Future.wait([chaptersFuture, materialsFuture]);
+      final results = await Future.wait([
+        _getAllAdminChaptersMap(),
+        _getAllAdminMaterialsMap(),
+        _getHiCodeCategories(),
+      ]);
 
       final chaptersMap = results[0] as Map<String, AdminChapterMapEntry>;
       final materialsMap = results[1] as Map<String, String>;
+      final categoriesList = results[2] as List<HiCodeCategory>;
+      final categoriesMap = {
+        for (final cat in categoriesList) cat.id: cat.name,
+      };
 
       emit(state.copyWith(
-          chaptersMap: chaptersMap, materialsMap: materialsMap));
+        chaptersMap: chaptersMap,
+        materialsMap: materialsMap,
+        categoriesMap: categoriesMap,
+      ));
     } catch (e) {
       emit(state.copyWith(
-          status: QuestionBankStatus.failure,
-          errorMessage:
-              'Gagal memuat data chapter/materi: ${e.toString()}'));
+        status: QuestionBankStatus.failure,
+        errorMessage: 'Gagal memuat data bidang/materi/chapter: $e',
+      ));
     }
   }
 
-  // (Sisa handler: Add, Edit, Delete, FetchDetails tetap sama)
   Future<void> _onAddQuestionSubmitted(
     AddQuestionSubmitted event,
     Emitter<QuestionBankState> emit,
   ) async {
-    emit(state.copyWith(status: QuestionBankStatus.submitting, clearError: true));
+    emit(
+        state.copyWith(status: QuestionBankStatus.submitting, clearError: true));
     try {
-      String finalRelatedId = event.relatedId;
-      if (event.questionType == 'OVERALL_EXAM') {
-        finalRelatedId = '00000000-0000-0000-0000-000000000000';
+      if (event.relatedId.trim().isEmpty) {
+        throw Exception('Target Bidang/Materi/Chapter wajib dipilih.');
       }
 
       await _createQuestionWithOptions(
-        relatedId: finalRelatedId,
+        relatedId: event.relatedId,
         questionType: event.questionType,
         difficulty: event.difficulty,
         questionText: event.questionText,
@@ -192,8 +215,9 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
       add(const LoadAdminQuestions());
     } catch (e) {
       emit(state.copyWith(
-          status: QuestionBankStatus.failure,
-          errorMessage: e.toString().replaceFirst('Exception: ', '')));
+        status: QuestionBankStatus.failure,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      ));
       emit(state.copyWith(status: QuestionBankStatus.success));
     }
   }
@@ -203,17 +227,22 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
     Emitter<QuestionBankState> emit,
   ) async {
     emit(state.copyWith(
-        status: QuestionBankStatus.fetchingDetails,
-        clearError: true,
-        clearDetail: true));
+      status: QuestionBankStatus.fetchingDetails,
+      clearError: true,
+      clearDetail: true,
+    ));
     try {
       final detail = await _getQuestionDetails(questionId: event.questionId);
       emit(state.copyWith(
-          status: QuestionBankStatus.success, questionDetail: detail));
+        status: QuestionBankStatus.success,
+        questionDetail: detail,
+      ));
     } catch (e) {
       final errorMessage = e.toString().replaceFirst('Exception: ', '');
       emit(state.copyWith(
-          status: QuestionBankStatus.failure, errorMessage: errorMessage));
+        status: QuestionBankStatus.failure,
+        errorMessage: errorMessage,
+      ));
       emit(state.copyWith(status: QuestionBankStatus.success));
     }
   }
@@ -222,16 +251,16 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
     EditQuestionSubmitted event,
     Emitter<QuestionBankState> emit,
   ) async {
-    emit(state.copyWith(status: QuestionBankStatus.submitting, clearError: true));
+    emit(
+        state.copyWith(status: QuestionBankStatus.submitting, clearError: true));
     try {
-      String finalRelatedId = event.relatedId;
-      if (event.questionType == 'OVERALL_EXAM') {
-        finalRelatedId = '00000000-0000-0000-0000-000000000000';
+      if (event.relatedId.trim().isEmpty) {
+        throw Exception('Target Bidang/Materi/Chapter wajib dipilih.');
       }
 
       await _updateQuestionWithOptions(
         questionId: event.questionId,
-        relatedId: finalRelatedId,
+        relatedId: event.relatedId,
         questionType: event.questionType,
         difficulty: event.difficulty,
         questionText: event.questionText,
@@ -242,7 +271,9 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
     } catch (e) {
       final errorMessage = e.toString().replaceFirst('Exception: ', '');
       emit(state.copyWith(
-          status: QuestionBankStatus.failure, errorMessage: errorMessage));
+        status: QuestionBankStatus.failure,
+        errorMessage: errorMessage,
+      ));
       emit(state.copyWith(status: QuestionBankStatus.success));
     }
   }
@@ -251,14 +282,17 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
     DeleteQuestionPressed event,
     Emitter<QuestionBankState> emit,
   ) async {
-    emit(state.copyWith(status: QuestionBankStatus.submitting, clearError: true));
+    emit(
+        state.copyWith(status: QuestionBankStatus.submitting, clearError: true));
     try {
       await _deleteQuestion(questionId: event.questionId);
       add(const LoadAdminQuestions());
     } catch (e) {
       final errorMessage = e.toString().replaceFirst('Exception: ', '');
       emit(state.copyWith(
-          status: QuestionBankStatus.failure, errorMessage: errorMessage));
+        status: QuestionBankStatus.failure,
+        errorMessage: errorMessage,
+      ));
       emit(state.copyWith(status: QuestionBankStatus.success));
     }
   }

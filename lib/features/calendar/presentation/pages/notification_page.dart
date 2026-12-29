@@ -1,7 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:intl/intl.dart';
 import '../bloc/invitation/invitation_bloc.dart';
 import '../../domain/entities/invitation.dart';
@@ -17,36 +17,82 @@ class NotificationPage extends StatelessWidget {
         backgroundColor: const Color(0xFF0175C8),
         foregroundColor: Colors.white,
       ),
-      body: BlocBuilder<InvitationBloc, InvitationState>(
+      body: BlocConsumer<InvitationBloc, InvitationState>(
+        listenWhen: (prev, curr) =>
+            prev.status != curr.status ||
+            prev.actionMessage != curr.actionMessage ||
+            prev.errorMessage != curr.errorMessage,
+        listener: (context, state) {
+          if (state.status == InvitationStatus.actionSuccess &&
+              state.actionMessage != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(state.actionMessage!),
+                  backgroundColor: Colors.green,
+                ),
+              );
+          } else if (state.status == InvitationStatus.failure &&
+              state.invitations.isNotEmpty &&
+              state.errorMessage != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(state.errorMessage!),
+                  backgroundColor: Colors.red,
+                ),
+              );
+          }
+        },
         builder: (context, state) {
-          if (state.status == InvitationStatus.loading) {
+          if (state.status == InvitationStatus.loading &&
+              state.invitations.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (state.status == InvitationStatus.failure) {
+          if (state.status == InvitationStatus.failure &&
+              state.invitations.isEmpty) {
             return Center(
-                child: Text('Gagal memuat notifikasi: ${state.errorMessage}'));
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Gagal memuat notifikasi: ${state.errorMessage ?? "Terjadi kesalahan"}',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () => context
+                          .read<InvitationBloc>()
+                          .add(const LoadMyInvitations()),
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
-          // HAPUS logic 'if (state.invitations.isEmpty)' dari sini
 
-          // --- PERBAIKAN DIMULAI DI SINI ---
-          // Langsung return RefreshIndicator
           return RefreshIndicator(
-            onRefresh: () async {
-              context.read<InvitationBloc>().add(LoadMyInvitations());
+            onRefresh: () {
+              final completer = Completer<void>();
+              context
+                  .read<InvitationBloc>()
+                  .add(LoadMyInvitations(completer: completer));
+              return completer.future;
             },
-            // Tentukan child berdasarkan state.invitations.isEmpty
             child: state.invitations.isEmpty
-                // JIKA KOSONG: Tampilkan pesan di dalam ListView agar tetap bisa di-refresh
                 ? LayoutBuilder(
-                    // Gunakan LayoutBuilder untuk mendapatkan tinggi
                     builder: (context, constraints) {
                       return ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
                           Container(
                             padding: const EdgeInsets.all(16.0),
-                            height: constraints
-                                .maxHeight, // Set tinggi agar Center bekerja
+                            height: constraints.maxHeight,
                             child: const Center(
                               child: Text(
                                 'Tidak ada notifikasi baru.',
@@ -59,7 +105,6 @@ class NotificationPage extends StatelessWidget {
                       );
                     },
                   )
-                // JIKA ADA DATA: Tampilkan ListView.separated seperti sebelumnya
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16.0),
@@ -68,11 +113,15 @@ class NotificationPage extends StatelessWidget {
                         const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final invitation = state.invitations[index];
-                      return _InvitationCard(invitation: invitation);
+                      final isProcessing =
+                          state.processingIds.contains(invitation.id);
+                      return _InvitationCard(
+                        invitation: invitation,
+                        isProcessing: isProcessing,
+                      );
                     },
                   ),
           );
-          // --- AKHIR PERBAIKAN ---
         },
       ),
     );
@@ -81,12 +130,16 @@ class NotificationPage extends StatelessWidget {
 
 class _InvitationCard extends StatelessWidget {
   final Invitation invitation;
-  const _InvitationCard({required this.invitation});
+  final bool isProcessing;
+  const _InvitationCard({
+    required this.invitation,
+    required this.isProcessing,
+  });
 
   @override
   Widget build(BuildContext context) {
     final formattedDate =
-        DateFormat('d MMMM yyyy, HH:mm').format(invitation.createdAt);
+        DateFormat('d MMM yyyy, HH:mm').format(invitation.createdAt.toLocal());
 
     return Card(
       elevation: 2,
@@ -108,7 +161,6 @@ class _InvitationCard extends StatelessWidget {
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  // PERBAIKAN DI SINI: Ganti Image.asset menjadi SvgPicture.asset
                   child: SvgPicture.asset(
                     "src/features/home/icons/hiagenda.svg",
                     width: 24,
@@ -128,6 +180,11 @@ class _InvitationCard extends StatelessWidget {
                         'Dari: ${invitation.inviterName}',
                         style:
                             const TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                      Text(
+                        formattedDate,
+                        style:
+                            const TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
                   ),
@@ -159,11 +216,13 @@ class _InvitationCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 OutlinedButton(
-                  onPressed: () {
-                    context
-                        .read<InvitationBloc>()
-                        .add(DeclineInvitationPressed(invitation.id));
-                  },
+                  onPressed: isProcessing
+                      ? null
+                      : () {
+                          context
+                              .read<InvitationBloc>()
+                              .add(DeclineInvitationPressed(invitation.id));
+                        },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     side: const BorderSide(color: Colors.red),
@@ -172,16 +231,27 @@ class _InvitationCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
-                  onPressed: () {
-                    context
-                        .read<InvitationBloc>()
-                        .add(AcceptInvitationByIdPressed(invitation.id));
-                  },
+                  onPressed: isProcessing
+                      ? null
+                      : () {
+                          context
+                              .read<InvitationBloc>()
+                              .add(AcceptInvitationByIdPressed(invitation.id));
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('Terima'),
+                  child: isProcessing
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Terima'),
                 ),
               ],
             ),

@@ -2,8 +2,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/question_option_input.dart';
 
 abstract class QuestionBankRemoteDatasource {
-  Future<List<Map<String, dynamic>>> getAdminQuestions(
-      {int limit = 50, int offset = 0, String? questionType, String? relatedId}); // <-- TAMBAHKAN
+  Future<List<Map<String, dynamic>>> getAdminQuestions({
+    int limit = 50,
+    int offset = 0,
+    String? questionType,
+    String? relatedId,
+    String? categoryId,
+  });
   Future<String> createQuestionWithOptions({
     required String relatedId,
     required String questionType,
@@ -32,15 +37,25 @@ class QuestionBankRemoteDatasourceImpl implements QuestionBankRemoteDatasource {
   QuestionBankRemoteDatasourceImpl({required this.client});
 
   @override
-  Future<List<Map<String, dynamic>>> getAdminQuestions(
-      {int limit = 50, int offset = 0, String? questionType, String? relatedId}) async { // <-- TAMBAHKAN
+  Future<List<Map<String, dynamic>>> getAdminQuestions({
+    int limit = 50,
+    int offset = 0,
+    String? questionType,
+    String? relatedId,
+    String? categoryId,
+  }) async {
     final data = await client.rpc('get_hicode_questions_admin', params: {
       'p_limit': limit,
       'p_offset': offset,
       'p_question_type': questionType,
-      'p_related_id': relatedId, // <-- TAMBAHKAN
+      'p_related_id': relatedId,
+      'p_category_id': categoryId,
     });
-    return List<Map<String, dynamic>>.from(data ?? []);
+    if (data is! List) return [];
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
   
   @override
