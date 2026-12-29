@@ -88,6 +88,10 @@ class HicodeBloc extends Bloc<HicodeEvent, HicodeState> {
         status: HicodeStatus.failure,
         errorMessage: message,
       ));
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
     }
   }
 }

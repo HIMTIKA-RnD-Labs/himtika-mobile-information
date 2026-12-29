@@ -135,15 +135,15 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
         int? timeTakenSeconds;
 
         if (isOverallExamQuizId(state.quizId)) {
-            timeTakenSeconds = timeTakenDuration.inSeconds <= 0 ? 1 : timeTakenDuration.inSeconds;
+          timeTakenSeconds =
+              timeTakenDuration.inSeconds <= 0 ? 1 : timeTakenDuration.inSeconds;
         }
 
-        // Debugging Print
-        print('Submitting Quiz ID: ${state.quizId}');
-        print('Calculated Duration (seconds): ${timeTakenDuration.inSeconds}');
-        print('Time Taken Seconds Sent: $timeTakenSeconds'); // Nilai yang dikirim ke RPC
-
-        final result = await _submitQuizAnswers(answersToSubmit, timeTakenSeconds: timeTakenSeconds);
+        final result = await _submitQuizAnswers(
+          answersToSubmit,
+          timeTakenSeconds: timeTakenSeconds,
+        );
+        if (isClosed) return;
 
       emit(state.copyWith(
         status: QuizStatus.submitted,
@@ -166,8 +166,9 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
          message = errorMessage; // Tampilkan error validasi ini ke user
       }
       
-      emit(state.copyWith(status: QuizStatus.failure, error: message,));
-      // Kembalikan ke success agar user tidak stuck di loading (sesuai kode Anda)
+      if (isClosed) return;
+      emit(state.copyWith(status: QuizStatus.failure, error: message));
+      // Kembalikan ke success agar user tidak stuck di loading
       emit(state.copyWith(status: QuizStatus.success));
     }
   }

@@ -22,6 +22,7 @@ class QuillSlideSplitter {
   static const int _longContentMinLines = 6;
   static const int _targetSlideChars = 550;
   static const int _maxFallbackSlides = 8;
+  static final RegExp _numberedSubheadingRe = RegExp(r'^\d+\.\d+\.?\s+[A-Za-z<]');
 
   /// Memecah konten Quill Delta dari database menjadi daftar slide untuk halaman baca.
   /// Urutan aturan pemecahan: `Heading 2` -> `Heading 1/3` (minimal 2 heading) ->
@@ -51,12 +52,7 @@ class QuillSlideSplitter {
       final lines = _stripLeadingRedundantLines(rawLines, chapterTitle);
       final effectiveLines = lines.isNotEmpty ? lines : rawLines;
 
-      final h2Indices = <int>[];
-      for (int i = 0; i < effectiveLines.length; i++) {
-        if (effectiveLines[i].headerLevel == 2 && !effectiveLines[i].isBlank) {
-          h2Indices.add(i);
-        }
-      }
+      final h2Indices = _findHeadingSplitIndices(effectiveLines);
       if (h2Indices.isNotEmpty) {
         final groups = _splitAtIndices(effectiveLines, h2Indices);
         final slides = _groupsToDeltas(groups);
@@ -126,12 +122,7 @@ class QuillSlideSplitter {
     final lines = _stripLeadingRedundantLines(rawLines, chapterTitle);
     final effectiveLines = lines.isNotEmpty ? lines : rawLines;
 
-    final h2Indices = <int>[];
-    for (int i = 0; i < effectiveLines.length; i++) {
-      if (effectiveLines[i].headerLevel == 2 && !effectiveLines[i].isBlank) {
-        h2Indices.add(i);
-      }
-    }
+    final h2Indices = _findHeadingSplitIndices(effectiveLines);
 
     if (h2Indices.isEmpty) {
       final cleaned = _trimBlankLines(effectiveLines);
@@ -324,6 +315,50 @@ class QuillSlideSplitter {
       return lines;
     }
     return lines.sublist(start);
+  }
+
+  /// Menemukan indeks baris pemisah slide per sub-bab:
+  /// 1. Semua baris `Heading 2` (+ baris sub-bab bernomor `X.Y ...` yang kebetulan
+  ///    kehilangan atribut H2, misalnya pada materi Arduino Dasar `2.3`/`3.3`).
+  /// 2. Jika tidak ada `Heading 2` sama sekali (misalnya materi V1 HTML/CSS/JS/C++),
+  ///    mendeteksi sub-bab bernomor tebal seperti `2.1 ...` atau `2.1. ...` (minimal 2).
+  static List<int> _findHeadingSplitIndices(List<_QuillLine> lines) {
+    final h2Indices = <int>[];
+    var hasNumberedH2 = false;
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      if (line.headerLevel == 2 && !line.isBlank) {
+        h2Indices.add(i);
+        if (line.isNumberedSubheading) {
+          hasNumberedH2 = true;
+        }
+      }
+    }
+
+    if (h2Indices.isNotEmpty) {
+      if (!hasNumberedH2) return h2Indices;
+      final merged = <int>{...h2Indices};
+      for (int i = 0; i < lines.length; i++) {
+        if (lines[i].isNumberedSubheading) {
+          merged.add(i);
+        }
+      }
+      final sorted = merged.toList()..sort();
+      return sorted;
+    }
+
+    final numberedBoldIndices = <int>[];
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      if (line.isNumberedSubheading && line.startsWithBold) {
+        numberedBoldIndices.add(i);
+      }
+    }
+    if (numberedBoldIndices.length >= 2) {
+      return numberedBoldIndices;
+    }
+
+    return const [];
   }
 
   /// Memotong daftar baris menjadi beberapa kelompok berdasarkan daftar indeks pemisah [splitIndices].
@@ -561,4 +596,22 @@ class _QuillLine {
   }
 
   bool get isBlank => !hasEmbed && plainText.trim().isEmpty;
+
+  bool get startsWithBold {
+    for (final op in inlineOps) {
+      final ins = op['insert'];
+      if (ins is! String) return false;
+      if (ins.trim().isEmpty) continue;
+      final attrs = op['attributes'];
+      return attrs is Map && attrs['bold'] == true;
+    }
+    return false;
+  }
+
+  bool get isNumberedSubheading {
+    if (isBlank || isCodeBlock || isList || hasEmbed) return false;
+    final text = plainText.trim();
+    if (text.length > 120) return false;
+    return QuillSlideSplitter._numberedSubheadingRe.hasMatch(text);
+  }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -59,6 +60,10 @@ class MaterialDetailBloc
         status: MaterialDetailStatus.failure,
         errorMessage: message,
       ));
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
     }
   }
 }

@@ -17,7 +17,10 @@ class FetchLeaderboard extends LeaderboardEvent {
 }
 
 class RefreshLeaderboard extends LeaderboardEvent {
-  const RefreshLeaderboard();
+  final Completer<void>? completer;
+  const RefreshLeaderboard({this.completer});
+  @override
+  List<Object?> get props => [completer];
 }
 
 // Event saat filter diubah (All Time / Weekly)

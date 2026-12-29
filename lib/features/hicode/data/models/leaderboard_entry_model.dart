@@ -14,16 +14,15 @@ class LeaderboardEntryModel extends LeaderboardEntry {
 
   factory LeaderboardEntryModel.fromMap(Map<String, dynamic> map) {
     return LeaderboardEntryModel(
-      // Konversi rank dari bigint (String di JSON) ke int
       rank: int.tryParse(map['rank']?.toString() ?? '0') ?? 0,
-      userId: map['user_id'],
-      username: map['username'],
-      fullName: map['full_name'],
-      profileUrl: map['profile_url'], // Ambil URL profil gabungan
-      highestScore: map['highest_score'] ?? 0,
-      fastestTimeSeconds: map['fastest_time_seconds'],
+      userId: (map['user_id'] ?? '').toString(),
+      username: (map['username'] as String?) ?? 'Pengguna',
+      fullName: (map['full_name'] as String?) ?? 'Pengguna',
+      profileUrl: map['profile_url'] as String?,
+      highestScore: (map['highest_score'] as num?)?.toInt() ?? 0,
+      fastestTimeSeconds: (map['fastest_time_seconds'] as num?)?.toInt(),
       lastExamTimestamp: map['last_exam_timestamp'] != null
-          ? DateTime.parse(map['last_exam_timestamp'])
+          ? DateTime.tryParse(map['last_exam_timestamp'].toString())
           : null,
     );
   }

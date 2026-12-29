@@ -72,17 +72,22 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
         'p_material_id': materialId,
       },
     );
-    // Hasil RPC adalah objek tunggal
-    return data as Map<String, dynamic>;
+    if (data is! Map) {
+      throw Exception('Format data daftar chapter tidak valid.');
+    }
+    return Map<String, dynamic>.from(data);
   }
 
   @override
   Future<Map<String, dynamic>> getChapterContent(String chapterId, String userId) async {
-    // Panggil RPC dengan kedua parameter
-    return await client.rpc('get_hicode_chapter_content', params: {
+    final data = await client.rpc('get_hicode_chapter_content', params: {
       'p_chapter_id': chapterId,
-      'p_user_id': userId, // Kirim user ID
+      'p_user_id': userId,
     });
+    if (data is! Map) {
+      throw Exception('Format data konten chapter tidak valid.');
+    }
+    return Map<String, dynamic>.from(data);
   }
 
   @override
@@ -109,13 +114,15 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
         'optionId': entry.value
     }).toList();
 
-    // Panggil RPC dengan parameter baru
     final result = await client.rpc('submit_hicode_answers', params: {
-        'p_user_id': user.id,
-        'p_answers': answersPayload,
-        'p_time_taken_seconds': timeTakenSeconds // <-- Teruskan parameter waktu
+      'p_user_id': user.id,
+      'p_answers': answersPayload,
+      'p_time_taken_seconds': timeTakenSeconds,
     });
-    return result as Map<String, dynamic>;
+    if (result is! Map) {
+      throw Exception('Format respons penilaian kuis tidak valid.');
+    }
+    return Map<String, dynamic>.from(result);
   }
 
   @override

@@ -163,5 +163,49 @@ void main() {
         isTrue,
       );
     });
+
+    test('splits V1 chapters (HTML/CSS/JS/C++) by bold numbered subheadings like 2.1, 2.2, 2.1., 2.2.', () {
+      final delta = <dynamic>[
+        {'insert': 'Bab 2: Memformat Konten\r', 'attributes': {'bold': true}},
+        {'insert': '\n', 'attributes': {'header': 3}},
+        {'insert': '\nParagraf pembuka bab 2.\n\n'},
+        {'insert': '2.1 Konsep: HTML Semantik\r', 'attributes': {'bold': true}},
+        {'insert': '\n\nPenjelasan 2.1.\n\n'},
+        {'insert': '2.2 Judul dan Paragraf\r', 'attributes': {'bold': true}},
+        {'insert': '\n\nPenjelasan 2.2.\n\n'},
+        {'insert': '2.3. Latihan Bab 2\r', 'attributes': {'bold': true}},
+        {'insert': '\n\nInstruksi latihan.\n'},
+      ];
+
+      final slides = QuillSlideSplitter.split(delta, chapterTitle: 'Bab 2');
+      expect(slides.length, 4); // Pengantar + 2.1 + 2.2 + 2.3.
+      expect(slides[1].map((op) => op['insert']).join(), contains('2.1 Konsep: HTML Semantik'));
+      expect(slides[1].map((op) => op['insert']).join(), isNot(contains('2.2 Judul dan Paragraf')));
+      expect(slides[2].map((op) => op['insert']).join(), contains('2.2 Judul dan Paragraf'));
+      expect(slides[3].map((op) => op['insert']).join(), contains('2.3. Latihan Bab 2'));
+    });
+
+    test('splits missed plain numbered subheading (e.g. Arduino 2.3) alongside H2 subheadings', () {
+      final delta = <dynamic>[
+        {'insert': 'Intro chapter.\n'},
+        {'insert': '2.1 Konsep'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Isi 2.1.\n'},
+        {'insert': '2.2 Struktur'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Isi 2.2.\n'},
+        {'insert': '2.3 Persiapan Lingkungan Kerja'},
+        {'insert': '\n'},
+        {'insert': 'Isi 2.3.\n'},
+        {'insert': '2.4 Contoh Kode'},
+        {'insert': '\n', 'attributes': {'header': 2}},
+        {'insert': 'Isi 2.4.\n'},
+      ];
+
+      final slides = QuillSlideSplitter.split(delta, chapterTitle: 'Chapter 2');
+      expect(slides.length, 5); // Intro + 2.1 + 2.2 + 2.3 + 2.4
+      expect(slides[3].map((op) => op['insert']).join(), contains('2.3 Persiapan Lingkungan Kerja'));
+      expect(slides[2].map((op) => op['insert']).join(), isNot(contains('2.3 Persiapan Lingkungan Kerja')));
+    });
   });
 }

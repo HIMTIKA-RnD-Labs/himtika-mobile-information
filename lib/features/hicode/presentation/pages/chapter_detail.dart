@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
@@ -61,10 +62,15 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
         .add(const SearchChaptersChanged(query: ''));
   }
 
-  Future<void> _refreshData() async {
-    context
-        .read<MaterialDetailBloc>()
-        .add(FetchDetailData(materialId: widget.materialId));
+  Future<void> _refreshData() {
+    final completer = Completer<void>();
+    context.read<MaterialDetailBloc>().add(
+          FetchDetailData(
+            materialId: widget.materialId,
+            completer: completer,
+          ),
+        );
+    return completer.future;
   }
 
   @override
@@ -73,7 +79,24 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
       backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         top: false,
-        child: BlocBuilder<MaterialDetailBloc, MaterialDetailState>(
+        child: BlocConsumer<MaterialDetailBloc, MaterialDetailState>(
+          listenWhen: (prev, curr) =>
+              curr.status == MaterialDetailStatus.failure &&
+              curr.chapters.isNotEmpty &&
+              (prev.status != curr.status ||
+                  prev.errorMessage != curr.errorMessage),
+          listener: (context, state) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    state.errorMessage ?? 'Gagal memperbarui daftar chapter.',
+                  ),
+                  backgroundColor: Colors.red,
+                ),
+              );
+          },
           builder: (context, state) {
             if (state.status == MaterialDetailStatus.loading &&
                 state.chapters.isEmpty) {
@@ -113,7 +136,8 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
                 ),
               );
             }
-            if (state.status == MaterialDetailStatus.success) {
+            if (state.status == MaterialDetailStatus.success ||
+                state.chapters.isNotEmpty) {
               final displayedChapters = state.filteredChapters;
               final isSearching = state.searchQuery.trim().isNotEmpty;
 

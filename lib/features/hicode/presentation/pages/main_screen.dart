@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
@@ -31,10 +32,11 @@ class _HicodeScreenState extends State<HicodeScreen> {
     super.dispose();
   }
 
-  Future<void> _refreshData() async {
-    if (!_hicodeBloc.isClosed) {
-      _hicodeBloc.add(HicodeDataFetched());
-    }
+  Future<void> _refreshData() {
+    if (_hicodeBloc.isClosed) return Future.value();
+    final completer = Completer<void>();
+    _hicodeBloc.add(HicodeDataFetched(completer: completer));
+    return completer.future;
   }
 
   Future<void> _openCategoryDetail(HiCodeCategory category) async {
@@ -59,7 +61,24 @@ class _HicodeScreenState extends State<HicodeScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F8FA),
         body: SafeArea(
-          child: BlocBuilder<HicodeBloc, HicodeState>(
+          child: BlocConsumer<HicodeBloc, HicodeState>(
+            listenWhen: (prev, curr) =>
+                curr.status == HicodeStatus.failure &&
+                curr.categories.isNotEmpty &&
+                (prev.status != curr.status ||
+                    prev.errorMessage != curr.errorMessage),
+            listener: (context, state) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      state.errorMessage ?? 'Gagal memperbarui data HiCode.',
+                    ),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+            },
             builder: (context, state) {
               if (state.status == HicodeStatus.loading &&
                   state.categories.isEmpty) {

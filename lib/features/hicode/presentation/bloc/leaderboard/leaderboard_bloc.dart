@@ -119,6 +119,10 @@ class LeaderboardBloc extends Bloc<LeaderboardEvent, LeaderboardState> {
         status: LeaderboardStatus.failure,
         errorMessage: message,
       ));
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
     }
   }
 

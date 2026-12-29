@@ -261,6 +261,9 @@ class HiCodeCategoryIconBox extends StatelessWidget {
       child: Image.network(
         ImageOptimizer.getOptimizedUrl(iconUrl, width: 180, quality: 80),
         fit: BoxFit.contain,
+        cacheWidth: 180,
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : buildFallback(),
         errorBuilder: (_, __, ___) => buildFallback(),
       ),
     );
@@ -329,6 +332,9 @@ class HiCodeMaterialIconBox extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        cacheWidth: 200,
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : buildFallback(),
         errorBuilder: (_, __, ___) => buildFallback(),
       ),
     );

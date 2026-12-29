@@ -64,9 +64,15 @@ class CategoryDetailBloc
     RefreshCategoryDetail event,
     Emitter<CategoryDetailState> emit,
   ) async {
-    final categoryId = _currentCategoryId;
-    if (categoryId == null || categoryId.isEmpty) return;
-    await _loadCategoryDetail(categoryId, emit);
+    try {
+      final categoryId = _currentCategoryId;
+      if (categoryId == null || categoryId.isEmpty) return;
+      await _loadCategoryDetail(categoryId, emit);
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
+    }
   }
 
   Future<void> _loadCategoryDetail(

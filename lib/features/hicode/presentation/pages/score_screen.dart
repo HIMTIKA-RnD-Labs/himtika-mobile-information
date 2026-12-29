@@ -1,14 +1,13 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:himtika_mobile_information/core/theme/app_colors.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/leaderboard_screen.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:screenshot/screenshot.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'dart:typed_data';
+import 'package:screenshot/screenshot.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ScoreScreen extends StatefulWidget {
   final int score;
@@ -72,30 +71,24 @@ class _ScoreScreenState extends State<ScoreScreen> {
     );
 
     try {
-      // 3. Capture widget _ShareableScoreCard
-      final Uint8List? image = await _screenshotController.captureFromWidget(
-      // Kita build widget-nya di sini
-      _ShareableScoreCard(
-        score: widget.score,
-        correctAnswers: widget.correctAnswers,
-        totalQuestions: widget.totalQuestions,
-        userName: userName, // <-- Pastikan ini ter-pass
-      ),
-      context: context,
-    );
+      final Uint8List image = await _screenshotController.captureFromWidget(
+        _ShareableScoreCard(
+          score: widget.score,
+          correctAnswers: widget.correctAnswers,
+          totalQuestions: widget.totalQuestions,
+          userName: userName,
+        ),
+        context: context,
+      );
 
-      if (image == null) throw Exception('Gagal mengambil gambar');
-
-      // 4. Simpan gambar ke file sementara
       final tempDir = await getTemporaryDirectory();
       final imagePath = '${tempDir.path}/hicode_score.png';
       final file = File(imagePath);
       await file.writeAsBytes(image);
 
-      // Tutup dialog loading
-      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
+      Navigator.of(context).pop();
 
-      // 5. Bagikan file
       final examLabel =
           (widget.categoryName != null && widget.categoryName!.isNotEmpty)
               ? 'Ujian Akhir ${widget.categoryName} HiCode'
@@ -105,14 +98,17 @@ class _ScoreScreenState extends State<ScoreScreen> {
         text:
             'Saya baru saja menyelesaikan $examLabel dengan skor ${widget.score} poin! Yuk, coba juga!',
       );
-    } catch (e) {
-      // Tutup dialog loading
-      if (mounted) Navigator.of(context).pop();
-      // Tampilkan error
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Gagal membagikan: $e'), backgroundColor: Colors.red),
-      );
+    } catch (_) {
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Gagal membagikan kartu skor. Coba lagi nanti.'),
+            backgroundColor: Colors.red,
+          ),
+        );
     }
   }
 
@@ -173,8 +169,6 @@ class _ScoreScreenState extends State<ScoreScreen> {
     }
 
     // Tampilkan halaman skor jika loading sudah selesai
-    final int wrongAnswers = widget.totalQuestions - widget.score;
-
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       body: SingleChildScrollView(
@@ -207,7 +201,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         image: DecorationImage(
           image: AssetImage("src/features/hicode/images/pattern_score.png"),
           fit: BoxFit.contain,
-          opacity: 2.0,
+          opacity: 1.0,
         ),
       ),
       child: Column(
@@ -352,7 +346,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: Colors.grey.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           )
@@ -368,7 +362,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: color.withOpacity(0.2),
+              backgroundColor: color.withValues(alpha: 0.2),
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -424,33 +418,36 @@ class _ScoreScreenState extends State<ScoreScreen> {
   }
 
   Widget _buildBottomButtons(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: ElevatedButton(
-              onPressed: () =>
-                  Navigator.of(context).popUntil((route) => route.isFirst),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30)),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () =>
+                    Navigator.of(context).popUntil((route) => route.isFirst),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30)),
+                ),
+                child: const Text('Kembali ke Beranda'),
               ),
-              child: const Text('Kembali ke Beranda'),
             ),
-          ),
-          const SizedBox(width: 16),
-          IconButton(
-            onPressed: _onSharePressed, // <-- Panggil fungsi share
-            icon: const Icon(Icons.share, color: Colors.blue),
-            style: IconButton.styleFrom(
-              side: BorderSide(color: Colors.grey.shade300),
+            const SizedBox(width: 16),
+            IconButton(
+              onPressed: _onSharePressed,
+              icon: const Icon(Icons.share, color: Colors.blue),
+              style: IconButton.styleFrom(
+                side: BorderSide(color: Colors.grey.shade300),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

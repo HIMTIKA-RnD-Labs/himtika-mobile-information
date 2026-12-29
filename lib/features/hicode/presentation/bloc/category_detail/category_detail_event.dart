@@ -17,5 +17,8 @@ class FetchCategoryDetail extends CategoryDetailEvent {
 }
 
 class RefreshCategoryDetail extends CategoryDetailEvent {
-  const RefreshCategoryDetail();
+  final Completer<void>? completer;
+  const RefreshCategoryDetail({this.completer});
+  @override
+  List<Object?> get props => [completer];
 }

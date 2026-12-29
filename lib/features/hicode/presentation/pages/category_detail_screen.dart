@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
@@ -48,8 +49,12 @@ class _CategoryDetailView extends StatelessWidget {
     this.initialCategory,
   });
 
-  Future<void> _refresh(BuildContext context) async {
-    context.read<CategoryDetailBloc>().add(const RefreshCategoryDetail());
+  Future<void> _refresh(BuildContext context) {
+    final completer = Completer<void>();
+    context
+        .read<CategoryDetailBloc>()
+        .add(RefreshCategoryDetail(completer: completer));
+    return completer.future;
   }
 
   Future<void> _openMaterialDetail(
@@ -96,7 +101,24 @@ class _CategoryDetailView extends StatelessWidget {
       backgroundColor: const Color(0xFFF6F8FA),
       body: SafeArea(
         top: false,
-        child: BlocBuilder<CategoryDetailBloc, CategoryDetailState>(
+        child: BlocConsumer<CategoryDetailBloc, CategoryDetailState>(
+          listenWhen: (prev, curr) =>
+              curr.status == CategoryDetailStatus.failure &&
+              curr.detail != null &&
+              (prev.status != curr.status ||
+                  prev.errorMessage != curr.errorMessage),
+          listener: (context, state) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    state.errorMessage ?? 'Gagal memperbarui detail bidang.',
+                  ),
+                  backgroundColor: Colors.red,
+                ),
+              );
+          },
           builder: (context, state) {
             final detail = state.detail;
             final headerTitle =

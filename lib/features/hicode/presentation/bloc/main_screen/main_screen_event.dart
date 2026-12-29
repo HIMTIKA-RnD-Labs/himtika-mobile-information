@@ -3,7 +3,12 @@ part of 'main_screen_bloc.dart';
 abstract class HicodeEvent extends Equatable {
   const HicodeEvent();
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
-class HicodeDataFetched extends HicodeEvent {}
+class HicodeDataFetched extends HicodeEvent {
+  final Completer<void>? completer;
+  const HicodeDataFetched({this.completer});
+  @override
+  List<Object?> get props => [completer];
+}

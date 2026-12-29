@@ -79,11 +79,12 @@ class HiCodeRepositoryImpl implements HiCodeRepository {
         (data['final_practice_question_count'] as num?)?.toInt() ?? 0;
 
     final chapters = (data['chapters'] as List? ?? [])
+        .whereType<Map>()
         .map((chapter) {
-          final chapterMap = Map<String, dynamic>.from(chapter as Map);
+          final chapterMap = Map<String, dynamic>.from(chapter);
           return HiCodeChapter(
-            id: chapterMap['id'] as String,
-            title: chapterMap['title'] as String,
+            id: (chapterMap['id'] ?? '').toString(),
+            title: (chapterMap['title'] as String?) ?? 'Tanpa Judul',
             details: chapterMap['details'] as String? ?? 'Info tidak tersedia',
             isCompleted: chapterMap['is_completed'] as bool? ?? false,
             isLocked: chapterMap['is_locked'] as bool? ?? true,

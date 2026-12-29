@@ -34,6 +34,9 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
   late SubChapterDetailBloc _bloc;
   Timer? _debounceTimer;
   String? _currentUserId;
+  String? _userLoadError;
+  late final List<EmbedBuilder> _embedBuilders;
+  DefaultStyles? _cachedReaderStyles;
 
   List<QuillController> _slideControllers = [];
   List<FocusNode> _slideFocusNodes = [];
@@ -49,7 +52,16 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
   void initState() {
     super.initState();
     _bloc = context.read<SubChapterDetailBloc>();
-    _getCurrentUser().then((user) {
+    _embedBuilders = FlutterQuillEmbeds.defaultEditorBuilders();
+    _loadCurrentUserAndChapter();
+  }
+
+  Future<void> _loadCurrentUserAndChapter() async {
+    if (mounted) {
+      setState(() => _userLoadError = null);
+    }
+    try {
+      final user = await _getCurrentUser();
       if (!mounted) return;
       if (user != null) {
         setState(() {
@@ -60,15 +72,14 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
           userId: _currentUserId!,
         ));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error: User tidak ditemukan.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        _bloc.add(const FetchSubChapterData(subChapterId: '', userId: ''));
+        setState(() => _userLoadError = 'Pengguna tidak ditemukan. Silakan login ulang.');
       }
-    });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _userLoadError = 'Gagal memuat profil pengguna. Periksa koneksi internet Anda.';
+      });
+    }
   }
 
   /// Menginisialisasi controller Quill untuk tiap slide dari hasil pemecahan konten,
@@ -141,25 +152,30 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
   /// Menyimpan indeks slide dan status selesai baca ke Supabase hanya jika nilainya
   /// berubah dari sinkronisasi terakhir, dan mengembalikan state jika request gagal
   /// agar bisa dicoba ulang.
-  Future<void> _syncProgressIfNeeded(int slideIndex, bool reachedEnd) {
-    if (_currentUserId == null) return Future.value();
+  Future<bool> _syncProgressIfNeeded(int slideIndex, bool reachedEnd) async {
+    if (_currentUserId == null) return false;
     final effectiveReachedEnd =
         _lastSyncedReachedEnd || _bloc.state.isQuizUnlocked || reachedEnd;
     if (_lastSyncedSlide == slideIndex &&
         _lastSyncedReachedEnd == effectiveReachedEnd) {
-      return _inFlightSync ?? Future.value();
+      if (_inFlightSync != null) {
+        await _inFlightSync;
+      }
+      return true;
     }
 
     final prevSlide = _lastSyncedSlide;
     final prevReachedEnd = _lastSyncedReachedEnd;
     _lastSyncedSlide = slideIndex;
     _lastSyncedReachedEnd = effectiveReachedEnd;
+    bool succeeded = true;
     late final Future<void> trackedFuture;
     trackedFuture = _updateScrollPosition(
       widget.subChapterId,
       slideIndex.toDouble(),
       effectiveReachedEnd,
     ).catchError((_) {
+      succeeded = false;
       if (_lastSyncedSlide == slideIndex) {
         _lastSyncedSlide = prevSlide;
         _lastSyncedReachedEnd = prevReachedEnd;
@@ -170,7 +186,8 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
       }
     });
     _inFlightSync = trackedFuture;
-    return trackedFuture;
+    await trackedFuture;
+    return succeeded;
   }
 
   /// Membuka status kuis di BLoC dan mengirim progres selesai baca ke Supabase
@@ -250,9 +267,21 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
       if (_isCompletingQuizless) return;
       setState(() => _isCompletingQuizless = true);
       try {
-        await _syncProgressIfNeeded(_currentSlide, true);
-        if (mounted) {
+        final synced = await _syncProgressIfNeeded(_currentSlide, true);
+        if (!mounted) return;
+        if (synced) {
           Navigator.of(context).pop(true);
+        } else {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Gagal menyimpan progres baca. Periksa koneksi lalu coba lagi.',
+                ),
+                backgroundColor: Colors.red,
+              ),
+            );
         }
       } finally {
         if (mounted) {
@@ -426,6 +455,24 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
           }
         },
         builder: (context, state) {
+          if (_userLoadError != null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(_userLoadError!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadCurrentUserAndChapter,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
           if ((state.status == SubChapterDetailStatus.loading ||
                   state.status == SubChapterDetailStatus.initial) ||
               _currentUserId == null) {
@@ -472,6 +519,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
                         itemCount: _slideControllers.length,
                         onPageChanged: _onPageChanged,
                         itemBuilder: (context, index) {
+                          _cachedReaderStyles ??= _buildReaderStyles(context);
                           return QuillEditor(
                             controller: _slideControllers[index],
                             scrollController: _slideScrollControllers[index],
@@ -482,9 +530,8 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
                               expands: false,
                               showCursor: false,
                               padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-                              customStyles: _buildReaderStyles(context),
-                              embedBuilders: FlutterQuillEmbeds
-                                  .defaultEditorBuilders(),
+                              customStyles: _cachedReaderStyles,
+                              embedBuilders: _embedBuilders,
                             ),
                           );
                         },
