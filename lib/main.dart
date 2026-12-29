@@ -45,7 +45,7 @@ Future<void> main() async {
     await SentryFlutter.init(
       (options) {
         options.dsn = sentryDsn;
-        options.tracesSampleRate = 1.0;
+        options.tracesSampleRate = 0.2;
         
         // --- PERBAIKAN OAUTH (YANG KITA DISKUSIKAN SEBELUMNYA) ---
         // Ini tetap disarankan untuk memperbaiki login Google Anda
@@ -79,6 +79,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   late AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
@@ -90,6 +91,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
 
@@ -128,7 +130,8 @@ class _MyAppState extends State<MyApp> {
 
   void _setupAuthListener() {
     final authController = sl<AuthController>();
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+    _authSubscription =
+        Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       final event = data.event;
       final session = data.session;
       if ((event == AuthChangeEvent.initialSession || event == AuthChangeEvent.signedIn) && session != null) {

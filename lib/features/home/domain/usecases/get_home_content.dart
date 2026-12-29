@@ -8,8 +8,13 @@ class GetHomeContent {
   GetHomeContent(this.repository);
 
   Future<(List<HomeBanner>, List<Division>)> call() async {
-    final banners = await repository.getHomeBanners();
-    final divisions = await repository.getDivisions();
-    return (banners, divisions);
+    final results = await Future.wait([
+      repository.getHomeBanners(),
+      repository.getDivisions(),
+    ]);
+    return (
+      results[0] as List<HomeBanner>,
+      results[1] as List<Division>,
+    );
   }
 }

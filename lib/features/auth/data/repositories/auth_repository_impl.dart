@@ -7,12 +7,49 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remote;
   AuthRepositoryImpl(this.remote);
 
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  User? _cachedUser;
+  String? _cachedAuthId;
+  DateTime? _cachedAt;
+  Future<User?>? _inFlightUser;
+
+  void _invalidateUserCache() {
+    _cachedUser = null;
+    _cachedAuthId = null;
+    _cachedAt = null;
+    _inFlightUser = null;
+  }
+
   @override
   Future<User?> getCurrentUser() async {
     final authUser = remote.getCurrentAuthUser();
-    if (authUser == null) return null;
-    final model = await remote.getUserByAuthId(authUser.id);
-    return model;
+    if (authUser == null) {
+      _invalidateUserCache();
+      return null;
+    }
+
+    final now = DateTime.now();
+    if (_cachedUser != null &&
+        _cachedAuthId == authUser.id &&
+        _cachedAt != null &&
+        now.difference(_cachedAt!) < _cacheTtl) {
+      return _cachedUser;
+    }
+
+    if (_inFlightUser != null && _cachedAuthId == authUser.id) {
+      return _inFlightUser!;
+    }
+
+    _cachedAuthId = authUser.id;
+    final request = remote.getUserByAuthId(authUser.id).then((model) {
+      _cachedUser = model;
+      _cachedAt = model != null ? DateTime.now() : null;
+      return model;
+    }).whenComplete(() {
+      _inFlightUser = null;
+    });
+    _inFlightUser = request;
+    return request;
   }
 
   @override
@@ -21,28 +58,33 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<supabase.AuthResponse> signUp(String email, String password) {
+  Future<supabase.AuthResponse> signUp(String email, String password) async {
+    _invalidateUserCache();
     return remote.signUpWithEmail(email, password);
   }
 
   @override
-  Future<supabase.AuthResponse> signIn(String email, String password) {
+  Future<supabase.AuthResponse> signIn(String email, String password) async {
+    _invalidateUserCache();
     return remote.signInWithEmail(email, password);
   }
 
   @override
-  Future<void> signInWithGoogle() {
+  Future<void> signInWithGoogle() async {
+    _invalidateUserCache();
     return remote.signInWithGoogle();
   }
 
   @override
-  Future<void> signOut() {
+  Future<void> signOut() async {
+    _invalidateUserCache();
     return remote.signOut();
   }
 
   @override
-  Future<void> updateProfile(String authId, Map<String, dynamic> changes) {
-    return remote.updateUserProfile(authId, changes);
+  Future<void> updateProfile(String authId, Map<String, dynamic> changes) async {
+    await remote.updateUserProfile(authId, changes);
+    _invalidateUserCache();
   }
 
   @override
