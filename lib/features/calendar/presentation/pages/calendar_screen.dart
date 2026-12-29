@@ -6,7 +6,6 @@ import '../../../../core/injection_container.dart';
 import 'package:himtika_mobile_information/core/helpers/image_optimizer.dart';
 import '../bloc/workspace/workspace_bloc.dart';
 import 'schedule_detail_screen.dart';
-import '../../../auth/domain/entities/user.dart';
 import '../../domain/entities/workspace_with_members.dart';
 import '../../domain/entities/workspace_member.dart';
 
@@ -36,10 +35,14 @@ class CalendarScreen extends StatelessWidget {
                 height: 24,
               ),
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const HomePage()),
-                );
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (context) => const HomePage()),
+                    (route) => false,
+                  );
+                }
               },
             ),
           ),
@@ -97,7 +100,7 @@ class _BackgroundContent extends StatelessWidget {
             Text(
               'Easily create, manage, and share your schedule—stay organized and never miss a thing.',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.8),
+                color: Colors.white.withValues(alpha: 0.8),
                 fontSize: 16,
                 height: 1.5,
               ),
@@ -127,13 +130,50 @@ class _WorkspaceSheet extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
           child: Container(
             color: Colors.white,
-            child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
+            child: BlocConsumer<WorkspaceBloc, WorkspaceState>(
+              listenWhen: (prev, curr) =>
+                  curr.status == WorkspaceStatus.failure &&
+                  curr.workspaces.isNotEmpty &&
+                  (prev.status != curr.status ||
+                      prev.errorMessage != curr.errorMessage),
+              listener: (context, state) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      state.errorMessage ?? 'Gagal memperbarui workspace.',
+                    ),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              },
               builder: (context, state) {
-                if (state.status == WorkspaceStatus.loading) {
+                if (state.status == WorkspaceStatus.loading &&
+                    state.workspaces.isEmpty) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (state.status == WorkspaceStatus.failure) {
-                  return Center(child: Text('Gagal memuat data: ${state.errorMessage}'));
+                if (state.status == WorkspaceStatus.failure &&
+                    state.workspaces.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Gagal memuat data: ${state.errorMessage ?? "Terjadi kesalahan"}',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: () => context
+                                .read<WorkspaceBloc>()
+                                .add(LoadMyWorkspaces()),
+                            child: const Text('Coba Lagi'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 }
 
                 return LayoutBuilder(
@@ -267,7 +307,7 @@ class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
         boxShadow: pinned
             ? [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
+                  color: Colors.black.withValues(alpha: 0.06),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -318,7 +358,7 @@ class _WorkspaceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             offset: const Offset(0, 4),
             blurRadius: 6,
             spreadRadius: 0,
@@ -328,11 +368,15 @@ class _WorkspaceCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
+          final workspaceBloc = context.read<WorkspaceBloc>();
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => ScheduleDetailScreen(
-                workspaceWithMembers: workspaceWithMembers,
+              builder: (_) => BlocProvider.value(
+                value: workspaceBloc,
+                child: ScheduleDetailScreen(
+                  workspaceWithMembers: workspaceWithMembers,
+                ),
               ),
             ),
           );
@@ -404,15 +448,23 @@ class _WorkspaceCard extends StatelessWidget {
                   backgroundColor: Colors.white,
                   child: CircleAvatar(
                     radius: 10,
-                    backgroundImage: (member.user.profileUrl != null && member.user.profileUrl!.isNotEmpty)
-                        // Gunakan ImageOptimizer untuk mengambil gambar yang dioptimalkan
-                        ? NetworkImage(ImageOptimizer.getOptimizedUrl(
-                            member.user.profileUrl!,
-                            width: 60, // Ukuran kecil untuk avatar
-                            quality: 75,
-                          ))
+                    backgroundImage: (member.user.profileUrl != null &&
+                            member.user.profileUrl!.isNotEmpty)
+                        ? ResizeImage(
+                            NetworkImage(ImageOptimizer.getOptimizedUrl(
+                              member.user.profileUrl!,
+                              width: 60,
+                              quality: 75,
+                            )),
+                            width: 60,
+                          )
                         : null,
-                    child: (member.user.profileUrl == null || member.user.profileUrl!.isEmpty)
+                    onBackgroundImageError: (member.user.profileUrl != null &&
+                            member.user.profileUrl!.isNotEmpty)
+                        ? (_, __) {}
+                        : null,
+                    child: (member.user.profileUrl == null ||
+                            member.user.profileUrl!.isEmpty)
                         ? const Icon(Icons.person, size: 12)
                         : null,
                   ),
@@ -425,7 +477,7 @@ class _WorkspaceCard extends StatelessWidget {
         Expanded(
           child: Text(
             remainingCount > 0
-                ? "dan ${remainingCount} lainnya"
+                ? "dan $remainingCount lainnya"
                 : "${members.length} Orang bersama anda",
             style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
             overflow: TextOverflow.ellipsis,
@@ -441,23 +493,25 @@ class _WorkspaceOptions extends StatelessWidget {
   const _WorkspaceOptions({required this.workspace});
 
   void _showEditDialog(BuildContext context) {
+    final bloc = context.read<WorkspaceBloc>();
+    final navigatorContext = Navigator.of(context).context;
     Navigator.of(context).pop();
     showDialog(
-      context: context,
+      context: navigatorContext,
       builder: (_) => BlocProvider.value(
-        value: context.read<WorkspaceBloc>(),
+        value: bloc,
         child: _ModifyWorkspaceDialog(workspaceToEdit: workspace),
       ),
     );
   }
 
   void _showDeleteConfirmation(BuildContext context) {
-    // PERBAIKAN: Ambil referensi BLoC sebelum menampilkan dialog
     final bloc = context.read<WorkspaceBloc>();
+    final navigatorContext = Navigator.of(context).context;
     Navigator.of(context).pop(); // Tutup bottom sheet
 
     showDialog(
-      context: context,
+      context: navigatorContext,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Workspace'),
         content: Text('Anda yakin ingin menghapus "${workspace.title}"? Semua event di dalamnya juga akan terhapus.'),
@@ -511,6 +565,7 @@ class _ModifyWorkspaceDialog extends StatefulWidget {
 class _ModifyWorkspaceDialogState extends State<_ModifyWorkspaceDialog> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
+  String? _titleError;
 
   bool get isEditing => widget.workspaceToEdit != null;
 
@@ -531,19 +586,26 @@ class _ModifyWorkspaceDialogState extends State<_ModifyWorkspaceDialog> {
   }
 
   void _submit() {
+    final title = _titleController.text.trim();
+    final description = _descriptionController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _titleError = 'Judul workspace tidak boleh kosong.');
+      return;
+    }
+
     if (isEditing) {
       context.read<WorkspaceBloc>().add(
             UpdateWorkspaceSubmitted(
               workspaceId: widget.workspaceToEdit!.id,
-              title: _titleController.text,
-              description: _descriptionController.text,
+              title: title,
+              description: description,
             ),
           );
     } else {
       context.read<WorkspaceBloc>().add(
             CreateWorkspaceSubmitted(
-              title: _titleController.text,
-              description: _descriptionController.text,
+              title: title,
+              description: description,
             ),
           );
     }
@@ -558,8 +620,17 @@ class _ModifyWorkspaceDialogState extends State<_ModifyWorkspaceDialog> {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(isEditing ? 'Edit Workspace' : 'Buat Workspace', style: const TextStyle(fontWeight: FontWeight.bold)),
-          IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+          Expanded(
+            child: Text(
+              isEditing ? 'Edit Workspace' : 'Buat Workspace',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ],
       ),
       content: Column(
@@ -570,8 +641,14 @@ class _ModifyWorkspaceDialogState extends State<_ModifyWorkspaceDialog> {
           const SizedBox(height: 8),
           TextField(
             controller: _titleController,
+            onChanged: (_) {
+              if (_titleError != null) {
+                setState(() => _titleError = null);
+              }
+            },
             decoration: InputDecoration(
               hintText: 'Masukkan Judul Workspace',
+              errorText: _titleError,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),

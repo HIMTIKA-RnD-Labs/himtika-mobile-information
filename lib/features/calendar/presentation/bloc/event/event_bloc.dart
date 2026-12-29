@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,7 +34,10 @@ class EventBloc extends Bloc<EventEvent, EventState> {
         _deleteEvent = deleteEvent,
         _createRecurringEvent = createRecurringEvent,
         super(const EventState()) {
-    on<LoadEventsInRange>(_onLoadEventsInRange);
+    on<LoadEventsInRange>(
+      _onLoadEventsInRange,
+      transformer: restartable(),
+    );
     on<CreateEventSubmitted>(_onCreateEventSubmitted);
     on<CreateRecurringEventSubmitted>(_onCreateRecurringEvent);
     on<UpdateEventSubmitted>(_onUpdateEventSubmitted);
@@ -49,6 +53,7 @@ class EventBloc extends Bloc<EventEvent, EventState> {
       _lastLoadedStartDate = event.startDate;
       _lastLoadedEndDate = event.endDate;
       final events = await _getEvents(event.workspaceId, event.startDate, event.endDate);
+      if (emit.isDone) return;
       emit(state.copyWith(
         status: EventStatus.loaded,
         events: events,

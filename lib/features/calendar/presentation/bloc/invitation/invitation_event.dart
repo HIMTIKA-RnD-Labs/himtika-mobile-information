@@ -3,10 +3,15 @@ part of 'invitation_bloc.dart';
 abstract class InvitationEvent extends Equatable {
   const InvitationEvent();
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
-class LoadMyInvitations extends InvitationEvent {}
+class LoadMyInvitations extends InvitationEvent {
+  final Completer<void>? completer;
+  const LoadMyInvitations({this.completer});
+  @override
+  List<Object?> get props => [completer];
+}
 
 // Event untuk menerima via ID (dari notifikasi)
 class AcceptInvitationByIdPressed extends InvitationEvent {

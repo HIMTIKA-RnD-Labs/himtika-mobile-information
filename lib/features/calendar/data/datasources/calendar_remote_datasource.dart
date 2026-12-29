@@ -20,15 +20,6 @@ class CalendarRemoteDatasource {
     });
   }
 
-  //Fungsi untuk mengambil anggota dari satu workspace
-  Future<List<Map<String, dynamic>>> getMembersForWorkspace(String workspaceId) async {
-    final data = await _client
-        .from('workspace_access')
-        .select('users(*)') // Ambil semua data user yang berelasi
-        .eq('workspace_id', workspaceId);
-    return List<Map<String, dynamic>>.from(data);
-  }
-
   // Metode untuk mengambil events
   Future<List<Map<String, dynamic>>> getEvents(String workspaceId, DateTime startDate, DateTime endDate) async {
     // Panggil fungsi RPC yang sudah kita buat
@@ -37,7 +28,7 @@ class CalendarRemoteDatasource {
       'p_start_date': startDate.toIso8601String(),
       'p_end_date': endDate.toIso8601String(),
     });
-    return List<Map<String, dynamic>>.from(data);
+    return List<Map<String, dynamic>>.from(data ?? []);
   }
 
   // Metode untuk membuat event berulang
@@ -152,10 +143,11 @@ class CalendarRemoteDatasource {
 
     final data = await _client
         .from('workspace_invitations')
-        .select('*, inviter:inviter_id(full_name), workspace:workspace_id(title)')
+        .select(
+            'id, workspace_id, role_to_grant, created_at, inviter:inviter_id(full_name), workspace:workspace_id(title)')
         .eq('invitee_id', currentUser.id)
         .eq('status', 'pending');
-        
+
     return List<Map<String, dynamic>>.from(data);
   }
 
@@ -185,7 +177,7 @@ class CalendarRemoteDatasource {
     final data = await _client.rpc('search_users', params: {
       'p_query': query,
     });
-    return List<Map<String, dynamic>>.from(data);
+    return List<Map<String, dynamic>>.from(data ?? []);
   }
 
   // Metode untuk memanggil RPC create_workspace_invitation_link

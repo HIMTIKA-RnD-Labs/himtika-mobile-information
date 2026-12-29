@@ -50,8 +50,7 @@ class InvitationBloc extends Bloc<InvitationEvent, InvitationState> {
     _connectivitySubscription = _connectivityBloc.stream.listen((connectivityState) {
       final isOnline = connectivityState.result != ConnectivityResult.none;
       if (isOnline && _wasOffline) {
-        print("--- [InvitationBloc] Kembali Online, memuat ulang undangan... ---");
-        add(LoadMyInvitations()); // Panggil event refresh
+        add(LoadMyInvitations());
       }
       _wasOffline = !isOnline;
     });
@@ -68,23 +67,30 @@ class InvitationBloc extends Bloc<InvitationEvent, InvitationState> {
     LoadMyInvitations event,
     Emitter<InvitationState> emit,
   ) async {
-    emit(state.copyWith(status: InvitationStatus.loading));
+    if (state.invitations.isEmpty) {
+      emit(state.copyWith(status: InvitationStatus.loading));
+    }
     try {
       final invitations = await _getMyInvitations();
       emit(state.copyWith(
         status: InvitationStatus.loaded,
         invitations: invitations,
+        clearActionMessage: true,
       ));
-    } catch (e, stackTrace) { 
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      String message = "Gagal memuat undangan.";
+      String message = 'Gagal memuat undangan.';
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
       }
       emit(state.copyWith(
         status: InvitationStatus.failure,
         errorMessage: message,
       ));
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
     }
   }
 
@@ -92,40 +98,65 @@ class InvitationBloc extends Bloc<InvitationEvent, InvitationState> {
     AcceptInvitationByIdPressed event,
     Emitter<InvitationState> emit,
   ) async {
+    if (state.processingIds.contains(event.invitationId)) return;
+    emit(state.copyWith(
+      processingIds: {...state.processingIds, event.invitationId},
+      clearActionMessage: true,
+    ));
     try {
       await _acceptInvitationById(event.invitationId);
+      final updated = state.invitations
+          .where((inv) => inv.id != event.invitationId)
+          .toList();
+      final nextProcessing = Set<String>.from(state.processingIds)
+        ..remove(event.invitationId);
+      emit(state.copyWith(
+        status: InvitationStatus.actionSuccess,
+        invitations: updated,
+        processingIds: nextProcessing,
+        actionMessage: 'Berhasil bergabung ke workspace!',
+      ));
       add(LoadMyInvitations());
-      emit(state.copyWith(status: InvitationStatus.actionSuccess));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
-      String message = "Gagal menerima undangan. Coba lagi nanti.";
+      String message = 'Gagal menerima undangan. Coba lagi nanti.';
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
       }
+      final nextProcessing = Set<String>.from(state.processingIds)
+        ..remove(event.invitationId);
       emit(state.copyWith(
         status: InvitationStatus.failure,
+        processingIds: nextProcessing,
         errorMessage: message,
       ));
     }
   }
-  
+
   Future<void> _onAcceptInvitationByToken(
     AcceptInvitationByTokenPressed event,
     Emitter<InvitationState> emit,
   ) async {
+    if (event.token.trim().isEmpty) {
+      emit(state.copyWith(
+        status: InvitationStatus.failure,
+        errorMessage: 'Link undangan tidak valid.',
+      ));
+      return;
+    }
     emit(state.copyWith(status: InvitationStatus.loading));
     try {
-      await _acceptInvitationByToken(event.token);
-      emit(state.copyWith(status: InvitationStatus.actionSuccess));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+      await _acceptInvitationByToken(event.token.trim());
+      emit(state.copyWith(
+        status: InvitationStatus.actionSuccess,
+        actionMessage: 'Berhasil bergabung ke workspace!',
+      ));
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
-      String message = "Gagal bergabung. Link mungkin tidak valid atau kedaluwarsa.";
+      String message =
+          'Gagal bergabung. Link mungkin tidak valid atau kedaluwarsa.';
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
       }
       emit(state.copyWith(
         status: InvitationStatus.failure,
@@ -138,19 +169,36 @@ class InvitationBloc extends Bloc<InvitationEvent, InvitationState> {
     DeclineInvitationPressed event,
     Emitter<InvitationState> emit,
   ) async {
+    if (state.processingIds.contains(event.invitationId)) return;
+    emit(state.copyWith(
+      processingIds: {...state.processingIds, event.invitationId},
+      clearActionMessage: true,
+    ));
     try {
       await _declineInvitation(event.invitationId);
+      final updated = state.invitations
+          .where((inv) => inv.id != event.invitationId)
+          .toList();
+      final nextProcessing = Set<String>.from(state.processingIds)
+        ..remove(event.invitationId);
+      emit(state.copyWith(
+        status: InvitationStatus.actionSuccess,
+        invitations: updated,
+        processingIds: nextProcessing,
+        actionMessage: 'Undangan ditolak.',
+      ));
       add(LoadMyInvitations());
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
-      String message = "Gagal menolak undangan.";
+      String message = 'Gagal menolak undangan.';
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
       }
+      final nextProcessing = Set<String>.from(state.processingIds)
+        ..remove(event.invitationId);
       emit(state.copyWith(
         status: InvitationStatus.failure,
+        processingIds: nextProcessing,
         errorMessage: message,
       ));
     }

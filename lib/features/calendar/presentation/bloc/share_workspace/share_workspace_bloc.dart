@@ -19,7 +19,8 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
   final SearchUsers _searchUsers;
   final CreateInvitationLink _createInvitationLink;
   final InviteByRole _inviteByRole;
-  Timer? _debounce;
+
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 350);
 
   ShareWorkspaceBloc({
     required InviteUserToWorkspace inviteUserToWorkspace,
@@ -33,8 +34,7 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
         super(const ShareWorkspaceState()) {
     on<SearchUserChanged>(
       _onSearchUserChanged,
-      // Terapkan transformer debounce di sini
-      transformer: droppable(),
+      transformer: restartable(),
     );
     on<InviteUserSubmitted>(_onInviteUserSubmitted, transformer: droppable());
     on<CreateAndCopyInvitationLink>(_onCreateAndCopyLink, transformer: droppable());
@@ -46,52 +46,78 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
     SearchUserChanged event,
     Emitter<ShareWorkspaceState> emit,
   ) async {
-    if (event.query.trim().isEmpty) {
-      return add(const ClearSearch());
+    final trimmedQuery = event.query.trim();
+    if (trimmedQuery.isEmpty) {
+      emit(state.copyWith(
+        searchResults: const [],
+        searchStatus: SearchStatus.initial,
+      ));
+      return;
     }
+
+    await Future<void>.delayed(_searchDebounceDuration);
+    if (emit.isDone) return;
+
     emit(state.copyWith(searchStatus: SearchStatus.loading));
     try {
-      final users = await _searchUsers(event.query);
-      emit(state.copyWith(searchStatus: SearchStatus.loaded, searchResults: users));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+      final users = await _searchUsers(trimmedQuery);
+      if (emit.isDone) return;
+      emit(state.copyWith(
+        searchStatus: SearchStatus.loaded,
+        searchResults: users,
+      ));
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
-      String message = "Gagal mencari pengguna.";
+      String message = 'Gagal mencari pengguna.';
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
       }
-      emit(state.copyWith(searchStatus: SearchStatus.failure, searchErrorMessage: message));
+      if (!emit.isDone) {
+        emit(state.copyWith(
+          searchStatus: SearchStatus.failure,
+          searchErrorMessage: message,
+        ));
+      }
     }
   }
 
   void _onClearSearch(ClearSearch event, Emitter<ShareWorkspaceState> emit) {
-    emit(state.copyWith(searchResults: [], searchStatus: SearchStatus.initial));
+    emit(state.copyWith(
+      searchResults: const [],
+      searchStatus: SearchStatus.initial,
+    ));
   }
 
   Future<void> _onInviteUserSubmitted(
       InviteUserSubmitted event, Emitter<ShareWorkspaceState> emit) async {
-    emit(state.copyWith(shareStatus: ShareStatus.loading, clearShareError: true));
+    emit(state.copyWith(
+      shareStatus: ShareStatus.loading,
+      clearShareError: true,
+      clearShareSuccess: true,
+    ));
     try {
       await _inviteUserToWorkspace(
         workspaceId: event.workspaceId,
         inviteeEmail: event.email,
         role: event.role,
       );
-      emit(state.copyWith(shareStatus: ShareStatus.success));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+      emit(state.copyWith(
+        shareStatus: ShareStatus.success,
+        shareSuccessMessage: 'Undangan berhasil dikirim!',
+      ));
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional (Use case sudah punya pesan bagus)
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
-      } else if (!message.contains('email tidak valid') && !message.contains('tidak ditemukan') && !message.contains('diri sendiri')) {
-        message = "Gagal mengirim undangan. Coba lagi nanti.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
+      } else if (!message.contains('email tidak valid') &&
+          !message.contains('tidak ditemukan') &&
+          !message.contains('diri sendiri')) {
+        message = 'Gagal mengirim undangan. Coba lagi nanti.';
       }
       emit(state.copyWith(
         shareStatus: ShareStatus.failure,
-        shareErrorMessage: message, // <-- Pesan profesional
+        shareErrorMessage: message,
       ));
     }
     emit(state.copyWith(shareStatus: ShareStatus.initial));
@@ -99,7 +125,11 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
 
   Future<void> _onCreateAndCopyLink(
       CreateAndCopyInvitationLink event, Emitter<ShareWorkspaceState> emit) async {
-    emit(state.copyWith(shareStatus: ShareStatus.loading, clearShareError: true));
+    emit(state.copyWith(
+      shareStatus: ShareStatus.loading,
+      clearShareError: true,
+      clearShareSuccess: true,
+    ));
     try {
       final token = await _createInvitationLink(
         workspaceId: event.workspaceId,
@@ -107,55 +137,55 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
       );
       final link = 'https://himtika.cs.unsika.ac.id/join-workspace?token=$token';
       await Clipboard.setData(ClipboardData(text: link));
-      emit(state.copyWith(shareStatus: ShareStatus.success));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+      emit(state.copyWith(
+        shareStatus: ShareStatus.success,
+        shareSuccessMessage: 'Link undangan berhasil disalin!',
+      ));
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
-      String message = "Gagal membuat link undangan.";
+      String message = 'Gagal membuat link undangan.';
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
       }
       emit(state.copyWith(
         shareStatus: ShareStatus.failure,
-        shareErrorMessage: message, // <-- Pesan profesional
+        shareErrorMessage: message,
       ));
     }
     emit(state.copyWith(shareStatus: ShareStatus.initial));
   }
 
-  @override
-  Future<void> close() {
-    _debounce?.cancel();
-    return super.close();
-  }
-
-  // Handler untuk undangan berbasis role
   Future<void> _onInviteByRoleSubmitted(
     InviteByRoleSubmitted event,
     Emitter<ShareWorkspaceState> emit,
   ) async {
-    emit(state.copyWith(shareStatus: ShareStatus.loading, clearShareError: true));
+    emit(state.copyWith(
+      shareStatus: ShareStatus.loading,
+      clearShareError: true,
+      clearShareSuccess: true,
+    ));
     try {
       await _inviteByRole(
         workspaceId: event.workspaceId,
         targetRoles: event.targetRoles,
         roleToGrant: event.roleToGrant,
       );
-      emit(state.copyWith(shareStatus: ShareStatus.success));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+      emit(state.copyWith(
+        shareStatus: ShareStatus.success,
+        shareSuccessMessage: 'Undangan berbasis role berhasil dikirim!',
+      ));
+    } catch (e, stackTrace) {
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional (Use case sudah punya pesan bagus)
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
-        message = "Koneksi gagal. Periksa internet Anda.";
-      } else if (!message.contains('Kelas') && !message.contains('minimal satu role')) {
-        message = "Gagal membagikan ke role. Coba lagi nanti.";
+        message = 'Koneksi gagal. Periksa internet Anda.';
+      } else if (!message.contains('Kelas') &&
+          !message.contains('minimal satu role')) {
+        message = 'Gagal membagikan ke role. Coba lagi nanti.';
       }
       emit(state.copyWith(
         shareStatus: ShareStatus.failure,
-        shareErrorMessage: message, // <-- Pesan profesional
+        shareErrorMessage: message,
       ));
     }
     emit(state.copyWith(shareStatus: ShareStatus.initial));
