@@ -71,20 +71,20 @@ class RolesController implements IRolesController {
   }
 
   @override
-  @override
   Future<List<Role>> getAssignableRoles(String userId) async {
     final userRoles = await getRolesByUser(userId);
-    
-    final allRoles = await getAllRoles(); 
 
     final isRnD = userRoles.any((r) => r.name.toLowerCase() == 'rnd');
-    if (isRnD) return allRoles;
-
     final isKahim = userRoles.any((r) => r.name.toLowerCase() == 'kahim');
-    if (isKahim) {
-      return allRoles.where((r) => r.groupName.toLowerCase() == 'pengurus').toList();
+    if (!isRnD && !isKahim) {
+      return const []; // Tidak bisa assign role apapun
     }
 
-    return []; // Tidak bisa assign role apapun
+    final allRoles = await getAllRoles();
+    if (isRnD) return allRoles;
+
+    return allRoles
+        .where((r) => r.groupName.toLowerCase() == 'pengurus')
+        .toList();
   }
 }

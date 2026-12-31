@@ -67,15 +67,24 @@ class _BackgroundContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidthPx =
+        (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
+            .round()
+            .clamp(360, 1080);
+
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           colors: [Color(0xFF333C66), Color(0xFF2D365E)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         image: DecorationImage(
-          image: AssetImage('src/features/calendar/images/pattern.png'),
+          image: ResizeImage.resizeIfNeeded(
+            screenWidthPx,
+            null,
+            const AssetImage('src/features/calendar/images/pattern.png'),
+          ),
           fit: BoxFit.cover,
           opacity: 0.5,
         ),
@@ -86,7 +95,7 @@ class _BackgroundContent extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: kToolbarHeight + MediaQuery.of(context).padding.top),
+            SizedBox(height: kToolbarHeight + MediaQuery.paddingOf(context).top),
             const Text(
               'Plan Your Days, Own Your Time',
               style: TextStyle(
@@ -107,7 +116,10 @@ class _BackgroundContent extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Center(
-              child: Image.asset('src/features/calendar/images/assets.png'),
+              child: Image.asset(
+                'src/features/calendar/images/assets.png',
+                cacheWidth: screenWidthPx,
+              ),
             ),
           ],
         ),
@@ -135,7 +147,8 @@ class _WorkspaceSheet extends StatelessWidget {
                   curr.status == WorkspaceStatus.failure &&
                   curr.workspaces.isNotEmpty &&
                   (prev.status != curr.status ||
-                      prev.errorMessage != curr.errorMessage),
+                      prev.errorMessage != curr.errorMessage ||
+                      prev.errorNonce != curr.errorNonce),
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -178,7 +191,8 @@ class _WorkspaceSheet extends StatelessWidget {
 
                 return LayoutBuilder(
                   builder: (context, constraints) {
-                    final isExpanded = constraints.maxHeight > MediaQuery.of(context).size.height * 0.3;
+                    final isExpanded = constraints.maxHeight >
+                        MediaQuery.sizeOf(context).height * 0.3;
 
                     return Stack(
                       children: [
@@ -190,31 +204,7 @@ class _WorkspaceSheet extends StatelessWidget {
                               delegate: _StickyHeaderDelegate(
                                 minHeight: 92,
                                 maxHeight: 92,
-                                child: Container(
-                                  padding: const EdgeInsets.only(top: 12, bottom: 8),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 40,
-                                        height: 4,
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey[300],
-                                          borderRadius: BorderRadius.circular(2),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      const Text(
-                                        "Workspace Kamu",
-                                        style: TextStyle(
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
-                                    ],
-                                  ),
-                                ),
+                                child: const _WorkspaceSheetHeader(),
                               ),
                             ),
                             if (isExpanded && state.workspaces.isEmpty)
@@ -278,6 +268,39 @@ class _WorkspaceSheet extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _WorkspaceSheetHeader extends StatelessWidget {
+  const _WorkspaceSheetHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE0E0E0),
+              borderRadius: BorderRadius.all(Radius.circular(2)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            "Workspace Kamu",
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
+        ],
+      ),
     );
   }
 }

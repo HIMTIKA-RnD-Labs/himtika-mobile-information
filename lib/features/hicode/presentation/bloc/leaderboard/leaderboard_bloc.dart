@@ -130,6 +130,10 @@ class LeaderboardBloc extends Bloc<LeaderboardEvent, LeaderboardState> {
     FilterChanged event,
     Emitter<LeaderboardState> emit,
   ) async {
+    if (event.filter == state.selectedFilter &&
+        state.status == LeaderboardStatus.success) {
+      return;
+    }
     final requestToken = ++_requestToken;
     final filterString =
         event.filter == LeaderboardFilter.allTime ? 'all' : 'weekly';

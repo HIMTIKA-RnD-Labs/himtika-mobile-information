@@ -63,7 +63,7 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                 source: ImageSource.gallery,
                 imageQuality: 85,
               );
-              if (picked != null) {
+              if (picked != null && dialogInnerContext.mounted) {
                 setDialogState(() {
                   selectedFotoFile = File(picked.path);
                 });
@@ -75,11 +75,14 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
 
             ImageProvider imageProvider;
             if (selectedFotoFile != null) {
-              imageProvider = FileImage(selectedFotoFile!);
+              imageProvider =
+                  ResizeImage(FileImage(selectedFotoFile!), width: 200);
             } else if (hasNetwork) {
-              imageProvider = NetworkImage(customPengurus.fotoUrl!);
+              imageProvider =
+                  ResizeImage(NetworkImage(customPengurus.fotoUrl!), width: 200);
             } else {
-              imageProvider = AssetImage(defaultMember.defaultAsset);
+              imageProvider =
+                  ResizeImage(AssetImage(defaultMember.defaultAsset), width: 200);
             }
 
             return AlertDialog(
@@ -227,7 +230,10 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      namaController.dispose();
+      jabatanController.dispose();
+    });
   }
 
   void _showAddCustomPengurusDialog(
@@ -261,7 +267,7 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                 source: ImageSource.gallery,
                 imageQuality: 85,
               );
-              if (picked != null) {
+              if (picked != null && dialogInnerContext.mounted) {
                 setDialogState(() {
                   selectedFotoFile = File(picked.path);
                 });
@@ -294,7 +300,10 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                           backgroundColor:
                               const Color(0xFF0175C8).withValues(alpha: 0.1),
                           backgroundImage: selectedFotoFile != null
-                              ? FileImage(selectedFotoFile!)
+                              ? ResizeImage(
+                                  FileImage(selectedFotoFile!),
+                                  width: 200,
+                                )
                               : null,
                           child: selectedFotoFile == null
                               ? const Icon(Icons.camera_alt,
@@ -377,7 +386,10 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      namaController.dispose();
+      jabatanController.dispose();
+    });
   }
 
   void _showEditCustomMemberDialog(
@@ -394,11 +406,13 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogInnerContext, setDialogState) {
             Future<void> pickFoto() async {
-              final picked =
-                  await _picker.pickImage(source: ImageSource.gallery);
-              if (picked != null) {
+              final picked = await _picker.pickImage(
+                source: ImageSource.gallery,
+                imageQuality: 85,
+              );
+              if (picked != null && dialogInnerContext.mounted) {
                 setDialogState(() {
                   selectedFotoFile = File(picked.path);
                 });
@@ -407,10 +421,12 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
 
             ImageProvider? avatarImage;
             if (selectedFotoFile != null) {
-              avatarImage = FileImage(selectedFotoFile!);
+              avatarImage =
+                  ResizeImage(FileImage(selectedFotoFile!), width: 200);
             } else if (pengurus.fotoUrl != null &&
                 pengurus.fotoUrl!.isNotEmpty) {
-              avatarImage = NetworkImage(pengurus.fotoUrl!);
+              avatarImage =
+                  ResizeImage(NetworkImage(pengurus.fotoUrl!), width: 200);
             }
 
             return AlertDialog(
@@ -517,7 +533,10 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      namaController.dispose();
+      jabatanController.dispose();
+    });
   }
 
   void _confirmDeleteAdditional(BuildContext context, HimtikaPengurus pengurus) {
@@ -591,16 +610,20 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
             HimtikaDefaultStructure.getMembersByDivision(_selectedDivision);
 
         final matchedPengurusIds = <String>{};
-        for (final member in defaultMembers) {
+        final matchedByIndex = <int, HimtikaPengurus>{};
+        for (int i = 0; i < defaultMembers.length; i++) {
+          final member = defaultMembers[i];
           HimtikaPengurus? custom;
           if (currentDivisi.id.isNotEmpty) {
             custom = state.pengurusList.where((p) {
-              return p.divisiId == currentDivisi.id && p.urutan == member.urutan;
+              return p.divisiId == currentDivisi.id &&
+                  p.urutan == member.urutan;
             }).firstOrNull;
           }
           if (custom == null) {
+            final targetName = member.name.trim().toLowerCase();
             custom = state.pengurusList.where((p) {
-              final sameName = p.nama.trim().toLowerCase() == member.name.trim().toLowerCase();
+              final sameName = p.nama.trim().toLowerCase() == targetName;
               if (currentDivisi.id.isNotEmpty) {
                 return sameName && p.divisiId == currentDivisi.id;
               }
@@ -608,19 +631,23 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
             }).firstOrNull;
           }
           if (custom == null) {
+            final mName = member.name.trim().toLowerCase();
+            final mPos = member.position.trim().toLowerCase();
             custom = state.pengurusList.where((p) {
               final pName = p.nama.trim().toLowerCase();
-              final mName = member.name.trim().toLowerCase();
               final isSimilar = pName.contains(mName) || mName.contains(pName);
-              final sameJabatan = p.jabatan.trim().toLowerCase() == member.position.trim().toLowerCase();
+              final sameJabatan = p.jabatan.trim().toLowerCase() == mPos;
               if (currentDivisi.id.isNotEmpty) {
-                return isSimilar && sameJabatan && p.divisiId == currentDivisi.id;
+                return isSimilar &&
+                    sameJabatan &&
+                    p.divisiId == currentDivisi.id;
               }
               return isSimilar && sameJabatan;
             }).firstOrNull;
           }
           if (custom != null) {
             matchedPengurusIds.add(custom.id);
+            matchedByIndex[i] = custom;
           }
         }
 
@@ -637,180 +664,163 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                 .read<HimtikaManagementBloc>()
                 .add(const FetchHimtikaAdminData());
           },
-          child: SingleChildScrollView(
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header & Division Selector
-                Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Pilih Divisi:',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: Color(0xFF0175C8),
-                          ),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header & Division Selector
+                      Card(
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.grey.shade300),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: _selectedDivision,
-                              isExpanded: true,
-                              items: HimtikaDefaultStructure.divisionNames
-                                  .map((name) {
-                                return DropdownMenuItem<String>(
-                                  value: name,
-                                  child: Text(
-                                    name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() {
-                                    _selectedDivision = val;
-                                  });
-                                }
-                              },
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0175C8)
-                                .withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.info_outline,
-                                  size: 20, color: Color(0xFF0175C8)),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Klik "Ganti Foto" pada anggota untuk mengunggah foto baru. Tata letak dan deskripsi divisi tetap terjaga rapi.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade800,
+                              const Text(
+                                'Pilih Divisi:',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: Color(0xFF0175C8),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Container(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border:
+                                      Border.all(color: Colors.grey.shade300),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedDivision,
+                                    isExpanded: true,
+                                    items: HimtikaDefaultStructure.divisionNames
+                                        .map((name) {
+                                      return DropdownMenuItem<String>(
+                                        value: name,
+                                        child: Text(
+                                          name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (val) {
+                                      if (val != null) {
+                                        setState(() {
+                                          _selectedDivision = val;
+                                        });
+                                      }
+                                    },
                                   ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0175C8)
+                                      .withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.info_outline,
+                                        size: 20, color: Color(0xFF0175C8)),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Klik "Ganti Foto" pada anggota untuk mengunggah foto baru. Tata letak dan deskripsi divisi tetap terjaga rapi.',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey.shade800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Subheader
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Daftar Anggota (${defaultMembers.length + additionalMembers.length})',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: state.isSubmitting
+                                ? null
+                                : () => _showAddCustomPengurusDialog(
+                                      context,
+                                      divisiId: currentDivisi.id,
+                                    ),
+                            icon: const Icon(Icons.add, size: 16),
+                            label: const Text('Tambah Anggota',
+                                style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // Subheader
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Daftar Anggota (${defaultMembers.length + additionalMembers.length})',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _showAddCustomPengurusDialog(
-                        context,
-                        divisiId: currentDivisi.id,
-                      ),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('Tambah Anggota',
-                          style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  additionalMembers.isEmpty ? 16 : 0,
                 ),
-                const SizedBox(height: 8),
-
-                // Members List
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
+                sliver: SliverList.separated(
                   itemCount: defaultMembers.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final member = defaultMembers[index];
-
-                    // Cari apakah pengurus ini sudah diupdate di Supabase
-                    HimtikaPengurus? custom;
-
-                    // 1. Cocokkan urutan slot & divisi spesifik
-                    if (currentDivisi.id.isNotEmpty) {
-                      custom = state.pengurusList.where((p) {
-                        return p.divisiId == currentDivisi.id && p.urutan == member.urutan;
-                      }).firstOrNull;
-                    }
-
-                    // 2. Cocokkan nama lengkap persis (case-insensitive)
-                    if (custom == null) {
-                      custom = state.pengurusList.where((p) {
-                        final sameName = p.nama.trim().toLowerCase() == member.name.trim().toLowerCase();
-                        if (currentDivisi.id.isNotEmpty) {
-                          return sameName && p.divisiId == currentDivisi.id;
-                        }
-                        return sameName;
-                      }).firstOrNull;
-                    }
-
-                    // 3. Cocokkan kemiripan nama dengan jabatan yang sama
-                    if (custom == null) {
-                      custom = state.pengurusList.where((p) {
-                        final pName = p.nama.trim().toLowerCase();
-                        final mName = member.name.trim().toLowerCase();
-                        final isSimilar = pName.contains(mName) || mName.contains(pName);
-                        final sameJabatan = p.jabatan.trim().toLowerCase() == member.position.trim().toLowerCase();
-                        if (currentDivisi.id.isNotEmpty) {
-                          return isSimilar && sameJabatan && p.divisiId == currentDivisi.id;
-                        }
-                        return isSimilar && sameJabatan;
-                      }).firstOrNull;
-                    }
+                    final custom = matchedByIndex[index];
 
                     final bool hasCustomRecord = custom != null;
                     final bool hasCustomPhoto = custom?.fotoUrl != null &&
                         custom!.fotoUrl!.isNotEmpty;
-                    final displayName = (custom?.nama != null && custom!.nama.trim().isNotEmpty)
+                    final displayName = (custom?.nama != null &&
+                            custom!.nama.trim().isNotEmpty)
                         ? custom.nama
                         : member.name;
-                    final displayJabatan = (custom?.jabatan != null && custom!.jabatan.trim().isNotEmpty)
+                    final displayJabatan = (custom?.jabatan != null &&
+                            custom!.jabatan.trim().isNotEmpty)
                         ? custom.jabatan
                         : member.position;
 
-                    ImageProvider imageProvider;
-                    if (hasCustomPhoto) {
-                      imageProvider = NetworkImage(custom.fotoUrl!);
-                    } else {
-                      imageProvider = AssetImage(member.defaultAsset);
-                    }
+                    final ImageProvider imageProvider =
+                        ResizeImage.resizeIfNeeded(
+                      168,
+                      null,
+                      hasCustomPhoto
+                          ? NetworkImage(custom.fotoUrl!) as ImageProvider
+                          : AssetImage(member.defaultAsset),
+                    );
 
                     return Card(
                       elevation: 1.5,
@@ -878,7 +888,9 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                                       ),
                                     ),
                                     child: Text(
-                                      hasCustomRecord ? 'Data Kustom' : 'Bawaan',
+                                      hasCustomRecord
+                                          ? 'Data Kustom'
+                                          : 'Bawaan',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
@@ -900,20 +912,23 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                                   tooltip: 'Edit Pengurus',
                                   icon: const Icon(Icons.edit_outlined,
                                       color: Color(0xFF0175C8)),
-                                  onPressed: () => _showEditFotoDialog(
-                                    context,
-                                    defaultMember: member,
-                                    customPengurus: custom,
-                                    divisiId: currentDivisi.id,
-                                  ),
+                                  onPressed: state.isSubmitting
+                                      ? null
+                                      : () => _showEditFotoDialog(
+                                            context,
+                                            defaultMember: member,
+                                            customPengurus: custom,
+                                            divisiId: currentDivisi.id,
+                                          ),
                                 ),
                                 if (hasCustomRecord)
                                   IconButton(
                                     tooltip: 'Kembalikan ke Bawaan',
                                     icon: const Icon(Icons.restore,
                                         color: Colors.orange),
-                                    onPressed: () =>
-                                        _confirmReset(context, custom!),
+                                    onPressed: state.isSubmitting
+                                        ? null
+                                        : () => _confirmReset(context, custom),
                                   ),
                               ],
                             ),
@@ -923,27 +938,31 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                     );
                   },
                 ),
-                if (additionalMembers.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      const Icon(Icons.group_add_outlined,
-                          size: 20, color: Color(0xFF0175C8)),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Anggota Tambahan (${additionalMembers.length})',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0175C8),
+              ),
+              if (additionalMembers.isNotEmpty) ...[
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.group_add_outlined,
+                            size: 20, color: Color(0xFF0175C8)),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Anggota Tambahan (${additionalMembers.length})',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0175C8),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  sliver: SliverList.separated(
                     itemCount: additionalMembers.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
@@ -969,6 +988,7 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                                         member.fotoUrl!,
                                         width: 56,
                                         height: 56,
+                                        cacheWidth: 168,
                                         fit: BoxFit.cover,
                                         errorBuilder: (_, __, ___) => Container(
                                           width: 56,
@@ -991,8 +1011,7 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                               // Jabatan & Nama
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       member.jabatan,
@@ -1016,8 +1035,7 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                                           horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: Colors.blue.shade50,
-                                        borderRadius:
-                                            BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(6),
                                         border: Border.all(
                                           color: Colors.blue.shade300,
                                         ),
@@ -1043,21 +1061,23 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                                     tooltip: 'Edit Anggota',
                                     icon: const Icon(Icons.edit_outlined,
                                         color: Color(0xFF0175C8)),
-                                    onPressed: () =>
-                                        _showEditCustomMemberDialog(
-                                      context,
-                                      pengurus: member,
-                                    ),
+                                    onPressed: state.isSubmitting
+                                        ? null
+                                        : () => _showEditCustomMemberDialog(
+                                              context,
+                                              pengurus: member,
+                                            ),
                                   ),
                                   IconButton(
                                     tooltip: 'Hapus Anggota',
                                     icon: const Icon(Icons.delete_outline,
                                         color: Colors.redAccent),
-                                    onPressed: () =>
-                                        _confirmDeleteAdditional(
-                                      context,
-                                      member,
-                                    ),
+                                    onPressed: state.isSubmitting
+                                        ? null
+                                        : () => _confirmDeleteAdditional(
+                                              context,
+                                              member,
+                                            ),
                                   ),
                                 ],
                               ),
@@ -1067,9 +1087,9 @@ class _HimtikaPengurusTabState extends State<HimtikaPengurusTab> {
                       );
                     },
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         );
       },

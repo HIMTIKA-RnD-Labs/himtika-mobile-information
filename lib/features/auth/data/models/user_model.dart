@@ -1,7 +1,7 @@
 import '../../domain/entities/user.dart';
 
 class UserModel extends User {
-  UserModel({
+  const UserModel({
     required super.id,
     required super.authId,
     required super.username,
@@ -10,6 +10,8 @@ class UserModel extends User {
     super.phoneNumber,
     super.dateOfBirth,
     super.profileUrl,
+    super.bio,
+    super.interests = const [],
     super.npm,
     super.nomorMahasiswa,
     required super.isEmailVerified,
@@ -20,22 +22,39 @@ class UserModel extends User {
   });
 
   factory UserModel.fromMap(Map<String, dynamic> m) {
+    final rawInterests = m['interests'];
+    final List<String> parsedInterests = rawInterests is List
+        ? rawInterests
+            .map((e) => e?.toString().trim() ?? '')
+            .where((e) => e.isNotEmpty)
+            .toList()
+        : const [];
+
     return UserModel(
-      id: m['id'] as String,
-      authId: (m['auth_id'] ?? '') as String,
-      username: (m['username'] ?? '') as String,
-      fullName: (m['full_name'] ?? '') as String,
-      email: (m['email'] ?? '') as String,
-      phoneNumber: m['phone_number'] as String?,
-      dateOfBirth: m['date_of_birth'] != null ? DateTime.parse(m['date_of_birth']) : null,
-      profileUrl: m['profile_url'] as String?,
-      npm: m['npm'] as String?,
-      nomorMahasiswa: m['nomor_mahasiswa'] as String?,
-      isEmailVerified: (m['is_email_verified'] ?? false) as bool,
-      isFromUnsika: (m['is_from_unsika'] ?? false) as bool,
-      createdAt: m['created_at'] != null ? DateTime.parse(m['created_at']) : DateTime.now(),
-      password: m['password'] as String?,
-      verifiedAt: m['verified_at'] != null ? DateTime.parse(m['verified_at']) : null,
+      id: (m['id'] ?? '').toString(),
+      authId: (m['auth_id'] ?? '').toString(),
+      username: (m['username'] ?? '').toString(),
+      fullName: (m['full_name'] ?? '').toString(),
+      email: (m['email'] ?? '').toString(),
+      phoneNumber: m['phone_number']?.toString(),
+      dateOfBirth: m['date_of_birth'] != null
+          ? DateTime.tryParse(m['date_of_birth'].toString())
+          : null,
+      profileUrl: m['profile_url']?.toString(),
+      bio: m['bio']?.toString(),
+      interests: parsedInterests,
+      npm: m['npm']?.toString(),
+      nomorMahasiswa: m['nomor_mahasiswa']?.toString(),
+      isEmailVerified: m['is_email_verified'] == true,
+      isFromUnsika: m['is_from_unsika'] == true,
+      createdAt: (m['created_at'] != null
+              ? DateTime.tryParse(m['created_at'].toString())
+              : null) ??
+          DateTime.now(),
+      password: m['password']?.toString(),
+      verifiedAt: m['verified_at'] != null
+          ? DateTime.tryParse(m['verified_at'].toString())
+          : null,
     );
   }
 
@@ -49,6 +68,8 @@ class UserModel extends User {
       'phone_number': phoneNumber,
       'date_of_birth': dateOfBirth?.toIso8601String(),
       'profile_url': profileUrl,
+      'bio': bio,
+      'interests': interests,
       'npm': npm,
       'nomor_mahasiswa': nomorMahasiswa,
       'is_email_verified': isEmailVerified,

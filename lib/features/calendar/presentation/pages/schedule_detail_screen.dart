@@ -208,21 +208,28 @@ class _ScheduleDetailViewState extends State<_ScheduleDetailView> {
           }
         },
         child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Color(0xFF333C66), Color(0xFF2D365E)],
             ),
             image: DecorationImage(
-              image: AssetImage("src/features/calendar/images/pattern.png"),
+              image: ResizeImage.resizeIfNeeded(
+                (MediaQuery.sizeOf(context).width *
+                        MediaQuery.devicePixelRatioOf(context))
+                    .round()
+                    .clamp(360, 1080),
+                null,
+                const AssetImage("src/features/calendar/images/pattern.png"),
+              ),
               fit: BoxFit.cover,
               opacity: 0.5,
             ),
           ),
           child: Padding(
             padding: EdgeInsets.only(
-              top: kToolbarHeight + MediaQuery.of(context).padding.top + 40,
+              top: kToolbarHeight + MediaQuery.paddingOf(context).top + 40,
             ),
             child: Stack(
               children: [
@@ -281,7 +288,6 @@ class _TopContent extends StatelessWidget {
           create: (_) => sl<ShareWorkspaceBloc>(),
           child: ShareWorkspaceDialog(
             workspaceId: workspaceWithMembers.workspace.id,
-            workspaceTitle: workspaceWithMembers.workspace.title,
           ),
         );
       },

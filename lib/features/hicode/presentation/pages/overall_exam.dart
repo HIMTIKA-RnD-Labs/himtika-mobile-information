@@ -4,7 +4,7 @@ import 'package:himtika_mobile_information/features/hicode/presentation/bloc/ove
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/quiz_screen.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/utils/hicode_ui_helpers.dart';
 
-class OverallExamScreen extends StatelessWidget {
+class OverallExamScreen extends StatefulWidget {
   final String userName;
   final String? categoryId;
   final String? categoryName;
@@ -20,30 +20,43 @@ class OverallExamScreen extends StatelessWidget {
     this.examQuestionCount = 30,
   });
 
+  @override
+  State<OverallExamScreen> createState() => _OverallExamScreenState();
+}
+
+class _OverallExamScreenState extends State<OverallExamScreen> {
+  bool _didStartExam = false;
+
   int get _displayQuestionCount =>
-      (examQuestionCount > 0 && examQuestionCount < 30)
-          ? examQuestionCount
+      (widget.examQuestionCount > 0 && widget.examQuestionCount < 30)
+          ? widget.examQuestionCount
           : 30;
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => OverallExamBloc()
-        ..add(FetchDetails(categoryName: categoryName)),
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF5F5F5),
-        body: SafeArea(
-          top: false,
-          child: BlocBuilder<OverallExamBloc, OverallExamState>(
-            builder: (context, state) {
-              if (state.status == OverallExamStatus.loading ||
-                  state.title == null) {
-                return const Center(child: CircularProgressIndicator());
-              }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        Navigator.of(context).pop(_didStartExam);
+      },
+      child: BlocProvider(
+        create: (context) => OverallExamBloc()
+          ..add(FetchDetails(categoryName: widget.categoryName)),
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF5F5F5),
+          body: SafeArea(
+            top: false,
+            child: BlocBuilder<OverallExamBloc, OverallExamState>(
+              builder: (context, state) {
+                if (state.status == OverallExamStatus.loading ||
+                    state.title == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              final String scopeText = materialTitles.isNotEmpty
-                  ? 'Ujian ini mencakup seluruh materi bidang ${categoryName ?? 'ini'}: ${materialTitles.join(', ')}.'
-                  : 'Ujian ini mencakup seluruh materi pada bidang ${categoryName ?? 'HiCode'}.';
+                final String scopeText = widget.materialTitles.isNotEmpty
+                    ? 'Ujian ini mencakup seluruh materi bidang ${widget.categoryName ?? 'ini'}: ${widget.materialTitles.join(', ')}.'
+                    : 'Ujian ini mencakup seluruh materi pada bidang ${widget.categoryName ?? 'HiCode'}.';
 
               return Column(
                 children: [
@@ -91,6 +104,7 @@ class OverallExamScreen extends StatelessWidget {
           ),
         ),
         bottomNavigationBar: _buildBottomButton(context),
+      ),
       ),
     );
   }
@@ -156,7 +170,7 @@ class OverallExamScreen extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.of(context).pop(_didStartExam),
             icon: Image.asset(
               'src/features/hicode/materi/kembali.png',
               width: 32,
@@ -245,15 +259,17 @@ class OverallExamScreen extends StatelessWidget {
         onPressed: () async {
           final bool? shouldStart = await _showStartConfirmationDialog(context);
           if (shouldStart == true && context.mounted) {
-            final targetQuizId = (categoryId != null && categoryId!.isNotEmpty)
-                ? buildOverallExamQuizId(categoryId!)
-                : kLegacyOverallExamUuid;
+            _didStartExam = true;
+            final targetQuizId =
+                (widget.categoryId != null && widget.categoryId!.isNotEmpty)
+                    ? buildOverallExamQuizId(widget.categoryId!)
+                    : kLegacyOverallExamUuid;
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => QuizScreen(
                   quizId: targetQuizId,
-                  chapterTitle: categoryName,
-                  userName: userName,
+                  chapterTitle: widget.categoryName,
+                  userName: widget.userName,
                 ),
               ),
             );
@@ -283,9 +299,10 @@ class OverallExamScreen extends StatelessWidget {
   }
 
   Future<bool?> _showStartConfirmationDialog(BuildContext context) {
-    final trackLabel = (categoryName != null && categoryName!.isNotEmpty)
-        ? 'bidang $categoryName'
-        : 'semua materi';
+    final trackLabel =
+        (widget.categoryName != null && widget.categoryName!.isNotEmpty)
+            ? 'bidang ${widget.categoryName}'
+            : 'semua materi';
     return showDialog<bool>(
       context: context,
       builder: (context) {

@@ -105,6 +105,7 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
   /// Jika parsing gagal saat edit, tombol simpan dikunci agar data asli tidak tertimpa.
   void _initializeSlides() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       try {
         List<EditableSlideSection> sections;
         if (isEditing && widget.chapterToEdit?.content != null) {
@@ -142,6 +143,9 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
           ));
         }
       } catch (e) {
+        for (final item in _slideItems) {
+          item.dispose();
+        }
         _slideItems.clear();
         _slideItems.add(_createSlideItem(
           heading: '',
@@ -349,7 +353,8 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     );
 
     if (result != null) {
-      final file = File(outPath)..writeAsBytesSync(result);
+      final file = File(outPath);
+      await file.writeAsBytes(result);
       return file;
     }
     return null;
@@ -364,19 +369,18 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     if (active == null || _isUploadingMedia) return;
 
     final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile == null) return;
+    if (pickedFile == null || !mounted) return;
 
     final fileSize = await pickedFile.length();
+    if (!mounted) return;
     const maxSizeInBytes = 5 * 1024 * 1024;
     if (fileSize > maxSizeInBytes) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Gagal: Ukuran gambar melebihi 5 MB.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal: Ukuran gambar melebihi 5 MB.'),
+          backgroundColor: Colors.red,
+        ),
+      );
       return;
     }
 
@@ -384,9 +388,11 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
 
     try {
       final compressed = await _compressImage(pickedFile);
+      if (!mounted || !_slideItems.contains(active)) return;
       final fileToUpload = compressed ?? File(pickedFile.path);
       final uploadUseCase = sl<UploadHicodeImage>();
       final imageUrl = await uploadUseCase(fileToUpload, 'materi_konten');
+      if (!mounted || !_slideItems.contains(active)) return;
 
       final controller = active.quillController;
       final index = controller.selection.baseOffset < 0
@@ -436,19 +442,18 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
     if (active == null || _isUploadingMedia) return;
 
     final pickedVideo = await _picker.pickVideo(source: ImageSource.gallery);
-    if (pickedVideo == null) return;
+    if (pickedVideo == null || !mounted) return;
 
     final fileSize = await pickedVideo.length();
+    if (!mounted) return;
     const maxSizeInBytes = 50 * 1024 * 1024;
     if (fileSize > maxSizeInBytes) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Gagal: Ukuran video melebihi 50 MB.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal: Ukuran video melebihi 50 MB.'),
+          backgroundColor: Colors.red,
+        ),
+      );
       return;
     }
 
@@ -458,6 +463,7 @@ class _ModifyChapterDialogState extends State<ModifyChapterDialog> {
       final fileToUpload = File(pickedVideo.path);
       final uploadUseCase = sl<UploadHicodeImage>();
       final videoUrl = await uploadUseCase(fileToUpload, 'materi_konten');
+      if (!mounted || !_slideItems.contains(active)) return;
 
       final controller = active.quillController;
       final index = controller.selection.baseOffset < 0

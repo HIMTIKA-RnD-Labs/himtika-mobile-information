@@ -23,6 +23,7 @@ class SubChapterDetailBloc extends Bloc<SubChapterDetailEvent, SubChapterDetailS
     try {
       // Pastikan use case dipanggil dengan 2 argumen
       final content = await _getChapterContent(event.subChapterId, event.userId);
+      if (isClosed) return;
 
       emit(state.copyWith(
         status: SubChapterDetailStatus.success,
@@ -37,6 +38,7 @@ class SubChapterDetailBloc extends Bloc<SubChapterDetailEvent, SubChapterDetailS
       ));
 
     } catch (e, stackTrace) { // <-- UBAH
+      if (isClosed) return;
       // 1. Log Licik
       Sentry.captureException(e, stackTrace: stackTrace);
       // 2. Pesan Profesional

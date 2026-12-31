@@ -35,6 +35,7 @@ class ScoreScreen extends StatefulWidget {
 
 class _ScoreScreenState extends State<ScoreScreen> {
   bool _isLoading = true;
+  bool _isSharing = false;
   Timer? _loadingTimer;
   final ScreenshotController _screenshotController = ScreenshotController();
 
@@ -58,10 +59,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
   }
 
   Future<void> _onSharePressed() async {
-    // 3. UBAH BARIS INI:
-    // Hapus: final userName = context.read<HomeBloc>().state.currentUser?.username ?? 'Penantang';
-    // Ganti dengan:
-    final userName = widget.userName; // <-- Ambil dari parameter widget
+    if (_isSharing) return;
+    _isSharing = true;
+    final userName = widget.userName;
+    bool isDialogOpen = true;
 
     // Tampilkan loading
     showDialog(
@@ -87,7 +88,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
       await file.writeAsBytes(image);
 
       if (!mounted) return;
-      Navigator.of(context).pop();
+      if (isDialogOpen) {
+        isDialogOpen = false;
+        Navigator.of(context).pop();
+      }
 
       final examLabel =
           (widget.categoryName != null && widget.categoryName!.isNotEmpty)
@@ -100,7 +104,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      Navigator.of(context).pop();
+      if (isDialogOpen) {
+        isDialogOpen = false;
+        Navigator.of(context).pop();
+      }
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -109,6 +116,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
             backgroundColor: Colors.red,
           ),
         );
+    } finally {
+      _isSharing = false;
     }
   }
 

@@ -26,7 +26,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   }
 
   Future<void> _onFetchQuiz(FetchQuiz event, Emitter<QuizState> emit) async {
-    emit(state.copyWith(status: QuizStatus.loading));
+    emit(state.copyWith(status: QuizStatus.loading, clearError: true));
     try {
       String questionType;
       String relatedId; // Tipe tetap String, tapi isinya UUID
@@ -58,6 +58,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
 
       // Panggil use case dengan relatedId (yang sekarang seharusnya UUID) dan questionType
       final questions = await _getQuestions(relatedId, questionType);
+      if (isClosed) return;
 
       // --- Periksa apakah soal kosong SETELAH fetch ---
       if (questions.isEmpty) {
@@ -68,6 +69,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
            currentQuestionIndex: 0,
            selectedAnswers: {},
            quizStartTime: DateTime.now(), // Tetap set start time
+           clearError: true,
          ));
          // Tidak perlu throw error, biarkan UI menampilkan pesan "soal belum tersedia"
       } else {
@@ -79,10 +81,12 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
            currentQuestionIndex: 0,
            selectedAnswers: {},
            quizStartTime: DateTime.now(),
+           clearError: true,
          ));
       }
 
     } catch (e, stackTrace) { // <-- UBAH
+      if (isClosed) return;
       // 1. Log Licik
       Sentry.captureException(e, stackTrace: stackTrace);
       // 2. Pesan Profesional
@@ -97,32 +101,44 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   }
 
   void _onAnswerSelected(AnswerSelected event, Emitter<QuizState> emit) {
+    if (state.status != QuizStatus.success) return;
+    if (event.questionIndex < 0 ||
+        event.questionIndex >= state.questions.length) {
+      return;
+    }
     final newAnswers = Map<int, String>.from(state.selectedAnswers);
     newAnswers[event.questionIndex] = event.answerKey;
     emit(state.copyWith(selectedAnswers: newAnswers));
   }
   
   void _onNextQuestion(NextQuestion event, Emitter<QuizState> emit) {
+    if (state.status != QuizStatus.success) return;
     if (state.currentQuestionIndex < state.questions.length - 1) {
       emit(state.copyWith(currentQuestionIndex: state.currentQuestionIndex + 1));
     }
   }
 
   void _onPreviousQuestion(PreviousQuestion event, Emitter<QuizState> emit) {
+    if (state.status != QuizStatus.success) return;
     if (state.currentQuestionIndex > 0) {
       emit(state.copyWith(currentQuestionIndex: state.currentQuestionIndex - 1));
     }
   }
 
   Future<void> _onSubmitQuiz(SubmitQuiz event, Emitter<QuizState> emit) async {
-    if (state.status == QuizStatus.submitting) return;
+    if (state.status == QuizStatus.submitting ||
+        state.status == QuizStatus.submitted) {
+      return;
+    }
 
-    emit(state.copyWith(status: QuizStatus.submitting, error: null));
+    emit(state.copyWith(status: QuizStatus.submitting, clearError: true));
     try {
        final Map<String, String> answersToSubmit = {};
         state.selectedAnswers.forEach((questionIndex, optionId) {
-          final questionId = state.questions[questionIndex].id;
-          answersToSubmit[questionId] = optionId;
+          if (questionIndex >= 0 && questionIndex < state.questions.length) {
+            final questionId = state.questions[questionIndex].id;
+            answersToSubmit[questionId] = optionId;
+          }
         });
 
         // Validasi "Tidak ada jawaban" dari use case

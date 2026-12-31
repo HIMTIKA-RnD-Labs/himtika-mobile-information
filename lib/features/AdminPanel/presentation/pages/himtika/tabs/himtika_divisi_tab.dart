@@ -98,46 +98,44 @@ class _HimtikaDivisiTabState extends State<HimtikaDivisiTab> {
                 .read<HimtikaManagementBloc>()
                 .add(const FetchHimtikaAdminData());
           },
-          child: SingleChildScrollView(
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Info Box
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0175C8).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFF0175C8).withValues(alpha: 0.2),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                sliver: SliverToBoxAdapter(
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0175C8).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFF0175C8).withValues(alpha: 0.2),
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline,
-                          size: 24, color: Color(0xFF0175C8)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Kelola 6 foto card divisi yang tampil pada section "Bagian Penting dalam HIMTIKA" di halaman depan.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade800,
-                            height: 1.4,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline,
+                            size: 24, color: Color(0xFF0175C8)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Kelola 6 foto card divisi yang tampil pada section "Bagian Penting dalam HIMTIKA" di halaman depan.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade800,
+                              height: 1.4,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // List 6 Card Divisi
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                sliver: SliverList.separated(
                   itemCount: HimtikaDefaultStructure.defaultDivisions.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 16),
                   itemBuilder: (context, index) {
@@ -163,6 +161,14 @@ class _HimtikaDivisiTabState extends State<HimtikaDivisiTab> {
                         : defaultDiv.defaultCardAsset;
                     final bool isNetwork = cardImage.startsWith('http://') ||
                         cardImage.startsWith('https://');
+                    final ImageProvider cardProvider =
+                        ResizeImage.resizeIfNeeded(
+                      900,
+                      null,
+                      isNetwork
+                          ? NetworkImage(cardImage) as ImageProvider
+                          : AssetImage(cardImage),
+                    );
 
                     return Card(
                       elevation: 2,
@@ -180,9 +186,7 @@ class _HimtikaDivisiTabState extends State<HimtikaDivisiTab> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF0175C8),
                               image: DecorationImage(
-                                image: isNetwork
-                                    ? NetworkImage(cardImage) as ImageProvider
-                                    : AssetImage(cardImage),
+                                image: cardProvider,
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -193,8 +197,7 @@ class _HimtikaDivisiTabState extends State<HimtikaDivisiTab> {
                                 ? Row(
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.end,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       Expanded(
                                         child: Text(
@@ -296,11 +299,13 @@ class _HimtikaDivisiTabState extends State<HimtikaDivisiTab> {
                                       size: 16),
                                   label: const Text('Ganti Card',
                                       style: TextStyle(fontSize: 12)),
-                                  onPressed: () => _pickAndUploadCard(
-                                    context,
-                                    defaultDivision: defaultDiv,
-                                    existingDivisi: existing,
-                                  ),
+                                  onPressed: state.isSubmitting
+                                      ? null
+                                      : () => _pickAndUploadCard(
+                                            context,
+                                            defaultDivision: defaultDiv,
+                                            existingDivisi: existing,
+                                          ),
                                 ),
                                 if (hasCustom) ...[
                                   const SizedBox(width: 8),
@@ -308,11 +313,13 @@ class _HimtikaDivisiTabState extends State<HimtikaDivisiTab> {
                                     tooltip: 'Kembalikan Foto Bawaan',
                                     icon: const Icon(Icons.restore,
                                         color: Colors.orange),
-                                    onPressed: () => _confirmReset(
-                                      context,
-                                      defaultDivision: defaultDiv,
-                                      existingDivisi: existing,
-                                    ),
+                                    onPressed: state.isSubmitting
+                                        ? null
+                                        : () => _confirmReset(
+                                              context,
+                                              defaultDivision: defaultDiv,
+                                              existingDivisi: existing,
+                                            ),
                                   ),
                                 ],
                               ],
@@ -323,8 +330,8 @@ class _HimtikaDivisiTabState extends State<HimtikaDivisiTab> {
                     );
                   },
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },

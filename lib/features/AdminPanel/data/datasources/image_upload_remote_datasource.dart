@@ -7,13 +7,18 @@ abstract class ImageUploadRemoteDatasource {
 }
 
 class ImageUploadRemoteDatasourceImpl implements ImageUploadRemoteDatasource {
+  static int _uploadSeq = 0;
+
   final SupabaseClient client;
   ImageUploadRemoteDatasourceImpl({required this.client});
 
   @override
   Future<String> uploadHicodeImage(File imageFile, String folder) async {
     try {
-      final fileName = '${DateTime.now().millisecondsSinceEpoch}_${basename(imageFile.path)}';
+      final rawName =
+          basename(imageFile.path).replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final fileName =
+          '${DateTime.now().microsecondsSinceEpoch}_${++_uploadSeq}_$rawName';
       const bucketName = 'hicode_assets'; // Pastikan nama bucket benar
       final filePath = '$folder/$fileName'; // soal/filename.jpg atau opsi/filename.jpg
 

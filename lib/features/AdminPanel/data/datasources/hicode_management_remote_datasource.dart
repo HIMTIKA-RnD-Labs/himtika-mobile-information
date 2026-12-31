@@ -67,12 +67,23 @@ abstract class HiCodeManagementRemoteDatasource {
   });
   Future<void> deleteChapter(String id);
   Future<void> reorderChapters(String materialId, List<String> chapterIds);
+  Future<void> deleteStorageAssetIfOwned(String publicUrl);
 }
 
 class HiCodeManagementRemoteDatasourceImpl
     implements HiCodeManagementRemoteDatasource {
+  static const String _bucketName = 'hicode_assets';
+  static const String _publicBucketSegment =
+      '/storage/v1/object/public/$_bucketName/';
+  static int _uploadSeq = 0;
+
   final SupabaseClient client;
   HiCodeManagementRemoteDatasourceImpl({required this.client});
+
+  String _safeFileName(String path) {
+    final raw = basename(path).replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    return '${DateTime.now().microsecondsSinceEpoch}_${++_uploadSeq}_$raw';
+  }
 
   @override
   Future<List<Map<String, dynamic>>> getCategories() async {
@@ -137,13 +148,11 @@ class HiCodeManagementRemoteDatasourceImpl
   @override
   Future<String> uploadIcon({required File iconFile}) async {
     try {
-      final fileName =
-          '${DateTime.now().millisecondsSinceEpoch}_${basename(iconFile.path)}';
-      const bucketName = 'hicode_assets';
+      final fileName = _safeFileName(iconFile.path);
       final filePath = 'icon/$fileName';
 
-      await client.storage.from(bucketName).upload(filePath, iconFile);
-      return client.storage.from(bucketName).getPublicUrl(filePath);
+      await client.storage.from(_bucketName).upload(filePath, iconFile);
+      return client.storage.from(_bucketName).getPublicUrl(filePath);
     } catch (e) {
       throw Exception('Gagal mengunggah ikon: $e');
     }
@@ -190,13 +199,11 @@ class HiCodeManagementRemoteDatasourceImpl
   @override
   Future<String> uploadMaterialImage({required File imageFile}) async {
     try {
-      final fileName =
-          '${DateTime.now().millisecondsSinceEpoch}_${basename(imageFile.path)}';
-      const bucketName = 'hicode_assets';
+      final fileName = _safeFileName(imageFile.path);
       final filePath = 'images/$fileName';
 
-      await client.storage.from(bucketName).upload(filePath, imageFile);
-      return client.storage.from(bucketName).getPublicUrl(filePath);
+      await client.storage.from(_bucketName).upload(filePath, imageFile);
+      return client.storage.from(_bucketName).getPublicUrl(filePath);
     } catch (e) {
       throw Exception('Gagal mengunggah gambar materi: $e');
     }
@@ -233,7 +240,9 @@ class HiCodeManagementRemoteDatasourceImpl
       String materialId) async {
     final response = await client
         .from('hicode_chapters')
-        .select()
+        .select(
+          'id, material_id, title, content, estimated_read_time, order, created_at, is_quizless',
+        )
         .eq('material_id', materialId)
         .order('order');
     return List<Map<String, dynamic>>.from(response);
@@ -289,11 +298,27 @@ class HiCodeManagementRemoteDatasourceImpl
   @override
   Future<void> reorderChapters(
       String materialId, List<String> chapterIds) async {
-    for (int i = 0; i < chapterIds.length; i++) {
-      await client
-          .from('hicode_chapters')
-          .update({'order': i + 1})
-          .eq('id', chapterIds[i]);
+    await Future.wait([
+      for (int i = 0; i < chapterIds.length; i++)
+        client
+            .from('hicode_chapters')
+            .update({'order': i + 1})
+            .eq('id', chapterIds[i]),
+    ]);
+  }
+
+  @override
+  Future<void> deleteStorageAssetIfOwned(String publicUrl) async {
+    final parsedPath = Uri.tryParse(publicUrl)?.path ?? publicUrl;
+    final idx = parsedPath.indexOf(_publicBucketSegment);
+    if (idx == -1) return;
+    final storagePath =
+        Uri.decodeFull(parsedPath.substring(idx + _publicBucketSegment.length));
+    if (storagePath.isEmpty) return;
+    try {
+      await client.storage.from(_bucketName).remove([storagePath]);
+    } catch (_) {
+      // Best-effort rollback cleanup
     }
   }
 }

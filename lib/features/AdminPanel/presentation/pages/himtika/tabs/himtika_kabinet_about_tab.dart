@@ -38,6 +38,7 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
 
   File? _selectedLogoFile;
   final ImagePicker _picker = ImagePicker();
+  bool _hasSyncedRemote = false;
 
   @override
   void initState() {
@@ -49,9 +50,6 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
     _periodeController = TextEditingController();
 
     _visiController = TextEditingController();
-
-    _namaKabinetController.addListener(() => setState(() {}));
-    _warnaNamaController.addListener(() => setState(() {}));
 
     _initDataFromState(context.read<HimtikaManagementBloc>().state);
   }
@@ -194,6 +192,9 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
   ];
 
   void _initDataFromState(HimtikaManagementState state) {
+    if (state.kabinet != null || state.about != null) {
+      _hasSyncedRemote = true;
+    }
     if (state.kabinet != null) {
       _namaKabinetController.text = state.kabinet!.namaKabinet;
       _warnaNamaController.text = state.kabinet!.warnaNama ?? '#4D2A7C,#9C4895';
@@ -343,7 +344,7 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
       source: ImageSource.gallery,
       imageQuality: 85,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _selectedLogoFile = File(picked.path);
       });
@@ -388,7 +389,7 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
       source: ImageSource.gallery,
       imageQuality: 85,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _maknaLogoSelectedFiles[index] = File(picked.path);
       });
@@ -443,19 +444,25 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
       }
 
       final List<Map<String, String>> maknaLogo = [];
+      final Map<int, File> remappedMaknaLogoFiles = {};
       for (int i = 0; i < _maknaLogoTitleControllers.length; i++) {
         final title = _maknaLogoTitleControllers[i].text.trim();
         final desc = _maknaLogoDescControllers[i].text.trim();
         final icon = i < _maknaLogoIconUrls.length ? _maknaLogoIconUrls[i] : '';
+        final selectedFile = _maknaLogoSelectedFiles[i];
         if (title.isNotEmpty ||
             desc.isNotEmpty ||
             icon.isNotEmpty ||
-            _maknaLogoSelectedFiles.containsKey(i)) {
+            selectedFile != null) {
+          final outputIndex = maknaLogo.length;
           maknaLogo.add({
             'icon': icon,
             'title': title,
             'description': desc,
           });
+          if (selectedFile != null) {
+            remappedMaknaLogoFiles[outputIndex] = selectedFile;
+          }
         }
       }
 
@@ -476,7 +483,7 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
             UpdateKabinetEvent(
               kabinet: kabinet,
               logoFile: _selectedLogoFile,
-              maknaLogoFiles: _maknaLogoSelectedFiles,
+              maknaLogoFiles: Map<int, File>.unmodifiable(remappedMaknaLogoFiles),
             ),
           );
     }
@@ -513,8 +520,23 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
           previous.successMessage != current.successMessage ||
           previous.errorMessage != current.errorMessage,
       listener: (context, state) {
-        if (state.kabinet != null && _namaKabinetController.text.isEmpty) {
-          _initDataFromState(state);
+        if (!_hasSyncedRemote && (state.kabinet != null || state.about != null)) {
+          setState(() {
+            _initDataFromState(state);
+          });
+        } else if (!state.isSubmitting &&
+            state.successMessage != null &&
+            (_selectedLogoFile != null || _maknaLogoSelectedFiles.isNotEmpty)) {
+          setState(() {
+            _selectedLogoFile = null;
+            _maknaLogoSelectedFiles.clear();
+            if (state.kabinet != null && state.kabinet!.maknaLogo.isNotEmpty) {
+              _maknaLogoIconUrls
+                ..clear()
+                ..addAll(state.kabinet!.maknaLogo
+                    .map((item) => item['icon'] ?? ''));
+            }
+          });
         }
       },
       child: BlocBuilder<HimtikaManagementBloc, HimtikaManagementState>(
@@ -557,6 +579,7 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                                           child: Image.file(
                                             _selectedLogoFile!,
                                             fit: BoxFit.cover,
+                                            cacheWidth: 300,
                                           ),
                                         )
                                       : (state.kabinet?.logoUrl != null &&
@@ -567,6 +590,7 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                                               child: Image.network(
                                                 state.kabinet!.logoUrl!,
                                                 fit: BoxFit.cover,
+                                                cacheWidth: 300,
                                                 errorBuilder:
                                                     (_, __, ___) => const Icon(
                                                         Icons.broken_image,
@@ -639,71 +663,80 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                             const SizedBox(height: 8),
 
                             // Pilihan Cepat Warna
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: presetColors.map((preset) {
-                                final isSelected =
-                                    _warnaNamaController.text.trim().toLowerCase() ==
-                                        preset['value'].toString().toLowerCase();
-                                final List<Color> colors = preset['colors'] as List<Color>;
+                            ListenableBuilder(
+                              listenable: _warnaNamaController,
+                              builder: (context, _) {
+                                return Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: presetColors.map((preset) {
+                                    final isSelected = _warnaNamaController.text
+                                            .trim()
+                                            .toLowerCase() ==
+                                        preset['value']
+                                            .toString()
+                                            .toLowerCase();
+                                    final List<Color> colors =
+                                        preset['colors'] as List<Color>;
 
-                                return InkWell(
-                                  onTap: () {
-                                    setState(() {
-                                      _warnaNamaController.text = preset['value'] as String;
-                                    });
-                                  },
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? const Color(0xFF0175C8)
-                                              .withValues(alpha: 0.1)
-                                          : Colors.white,
+                                    return InkWell(
+                                      onTap: () {
+                                        _warnaNamaController.text =
+                                            preset['value'] as String;
+                                      },
                                       borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? const Color(0xFF0175C8)
-                                            : Colors.grey.shade300,
-                                        width: isSelected ? 1.8 : 1,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 16,
-                                          height: 16,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            gradient: LinearGradient(
-                                              colors: colors,
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          preset['name'] as String,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: isSelected
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? const Color(0xFF0175C8)
+                                                  .withValues(alpha: 0.1)
+                                              : Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                          border: Border.all(
                                             color: isSelected
                                                 ? const Color(0xFF0175C8)
-                                                : Colors.black87,
+                                                : Colors.grey.shade300,
+                                            width: isSelected ? 1.8 : 1,
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Container(
+                                              width: 16,
+                                              height: 16,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                gradient: LinearGradient(
+                                                  colors: colors,
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              preset['name'] as String,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                                color: isSelected
+                                                    ? const Color(0xFF0175C8)
+                                                    : Colors.black87,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
                                 );
-                              }).toList(),
+                              },
                             ),
                             const SizedBox(height: 10),
 
@@ -717,18 +750,25 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                                     '1 warna (#0175C8) atau 2 warna dipisah koma untuk gradien',
                                 prefixIcon: Padding(
                                   padding: const EdgeInsets.all(12),
-                                  child: Container(
-                                    width: 20,
-                                    height: 20,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: LinearGradient(
-                                        colors: _parseColors(_warnaNamaController.text),
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      border: Border.all(color: Colors.grey.shade400),
-                                    ),
+                                  child: ListenableBuilder(
+                                    listenable: _warnaNamaController,
+                                    builder: (context, _) {
+                                      return Container(
+                                        width: 20,
+                                        height: 20,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(
+                                            colors: _parseColors(
+                                                _warnaNamaController.text),
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                          border: Border.all(
+                                              color: Colors.grey.shade400),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                                 border: OutlineInputBorder(
@@ -739,51 +779,65 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                             const SizedBox(height: 10),
 
                             // Live Preview
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade50,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.grey.shade300),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Text(
-                                    'Preview: ',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.grey,
-                                    ),
+                            ListenableBuilder(
+                              listenable: Listenable.merge([
+                                _namaKabinetController,
+                                _warnaNamaController,
+                              ]),
+                              builder: (context, _) {
+                                return Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border:
+                                        Border.all(color: Colors.grey.shade300),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: ShaderMask(
-                                      blendMode: BlendMode.srcIn,
-                                      shaderCallback: (bounds) => LinearGradient(
-                                        colors: _parseColors(_warnaNamaController.text),
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                      ).createShader(
-                                        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                                      ),
-                                      child: Text(
-                                        (_namaKabinetController.text.isNotEmpty
-                                                ? _namaKabinetController.text
-                                                : 'SINERGIS')
-                                            .toUpperCase(),
-                                        style: const TextStyle(
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.bold,
+                                  child: Row(
+                                    children: [
+                                      const Text(
+                                        'Preview: ',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey,
                                         ),
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: ShaderMask(
+                                          blendMode: BlendMode.srcIn,
+                                          shaderCallback: (bounds) =>
+                                              LinearGradient(
+                                            colors: _parseColors(
+                                                _warnaNamaController.text),
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                          ).createShader(
+                                            Rect.fromLTWH(0, 0, bounds.width,
+                                                bounds.height),
+                                          ),
+                                          child: Text(
+                                            (_namaKabinetController
+                                                        .text.isNotEmpty
+                                                    ? _namaKabinetController
+                                                        .text
+                                                    : 'SINERGIS')
+                                                .toUpperCase(),
+                                            style: const TextStyle(
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -880,85 +934,101 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                             ),
                           )
                         else
-                          ListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: _nilaiTitleControllers.length,
-                          itemBuilder: (context, index) {
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              color: const Color(0xFFE8F4FE),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: const BorderSide(color: Color(0xFF90CAF9)),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Column(
+                            children: List.generate(
+                              _nilaiTitleControllers.length,
+                              (index) {
+                                return Card(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  color: const Color(0xFFE8F4FE),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: const BorderSide(
+                                        color: Color(0xFF90CAF9)),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12.0),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          'Nilai #${index + 1}',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFF0175C8),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'Nilai #${index + 1}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF0175C8),
+                                              ),
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                                color: Colors.redAccent,
+                                                size: 20,
+                                              ),
+                                              onPressed: () =>
+                                                  _removeNilaiField(index),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        TextFormField(
+                                          controller:
+                                              _nilaiTitleControllers[index],
+                                          decoration: InputDecoration(
+                                            labelText: 'Judul Nilai',
+                                            hintText:
+                                                'Contoh: Sinergi / Amanah',
+                                            isDense: true,
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              borderSide: const BorderSide(
+                                                  color: Color(0xFF0175C8),
+                                                  width: 1.5),
+                                            ),
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
                                           ),
                                         ),
-                                        IconButton(
-                                          icon: const Icon(
-                                            Icons.delete_outline,
-                                            color: Colors.redAccent,
-                                            size: 20,
+                                        const SizedBox(height: 10),
+                                        TextFormField(
+                                          controller:
+                                              _nilaiDescControllers[index],
+                                          minLines: 2,
+                                          maxLines: null,
+                                          keyboardType: TextInputType.multiline,
+                                          decoration: InputDecoration(
+                                            labelText: 'Deskripsi Nilai',
+                                            hintText:
+                                                'Penjelasan mengenai nilai ini...',
+                                            alignLabelWithHint: true,
+                                            isDense: true,
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              borderSide: const BorderSide(
+                                                  color: Color(0xFF0175C8),
+                                                  width: 1.5),
+                                            ),
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
                                           ),
-                                          onPressed: () => _removeNilaiField(index),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    TextFormField(
-                                      controller: _nilaiTitleControllers[index],
-                                      decoration: InputDecoration(
-                                        labelText: 'Judul Nilai',
-                                        hintText: 'Contoh: Sinergi / Amanah',
-                                        isDense: true,
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                          borderSide: const BorderSide(color: Color(0xFF0175C8), width: 1.5),
-                                        ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    TextFormField(
-                                      controller: _nilaiDescControllers[index],
-                                      minLines: 2,
-                                      maxLines: null,
-                                      keyboardType: TextInputType.multiline,
-                                      decoration: InputDecoration(
-                                        labelText: 'Deskripsi Nilai',
-                                        hintText: 'Penjelasan mengenai nilai ini...',
-                                        alignLabelWithHint: true,
-                                        isDense: true,
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                          borderSide: const BorderSide(color: Color(0xFF0175C8), width: 1.5),
-                                        ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
                         const SizedBox(height: 20),
 
                         // Dynamic Makna Logo Section
@@ -1003,157 +1073,228 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                             ),
                           )
                         else
-                          ListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: _maknaLogoTitleControllers.length,
-                            itemBuilder: (context, index) {
-                              final hasSelectedFile = _maknaLogoSelectedFiles.containsKey(index);
-                              final currentUrl = index < _maknaLogoIconUrls.length ? _maknaLogoIconUrls[index] : '';
+                          Column(
+                            children: List.generate(
+                              _maknaLogoTitleControllers.length,
+                              (index) {
+                                final hasSelectedFile =
+                                    _maknaLogoSelectedFiles.containsKey(index);
+                                final currentUrl =
+                                    index < _maknaLogoIconUrls.length
+                                        ? _maknaLogoIconUrls[index]
+                                        : '';
 
-                              return Card(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                color: const Color(0xFFE8F4FE),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: const BorderSide(color: Color(0xFF90CAF9)),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12.0),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            'Makna Logo #${index + 1}',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: Color(0xFF0175C8),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(
-                                              Icons.delete_outline,
-                                              color: Colors.redAccent,
-                                              size: 20,
-                                            ),
-                                            onPressed: () => _removeMaknaLogoField(index),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-
-                                      // Gambar Logo Picker & Preview
-                                      Center(
-                                        child: Column(
+                                return Card(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  color: const Color(0xFFE8F4FE),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: const BorderSide(
+                                        color: Color(0xFF90CAF9)),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12.0),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
                                           children: [
-                                            GestureDetector(
-                                              onTap: () => _pickMaknaLogoImage(index),
-                                              child: Container(
-                                                width: 140,
-                                                height: 80,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white,
-                                                  borderRadius: BorderRadius.circular(10),
-                                                  border: Border.all(color: const Color(0xFF90CAF9)),
-                                                ),
-                                                child: ClipRRect(
-                                                  borderRadius: BorderRadius.circular(10),
-                                                  child: hasSelectedFile
-                                                      ? Image.file(
-                                                          _maknaLogoSelectedFiles[index]!,
-                                                          fit: BoxFit.contain,
-                                                        )
-                                                      : currentUrl.isNotEmpty
-                                                          ? currentUrl.startsWith('http://') || currentUrl.startsWith('https://')
-                                                              ? Image.network(
-                                                                  currentUrl,
-                                                                  fit: BoxFit.contain,
-                                                                  errorBuilder: (_, __, ___) => const Icon(
-                                                                    Icons.broken_image,
-                                                                    color: Colors.grey,
-                                                                    size: 36,
-                                                                  ),
-                                                                )
-                                                              : Image.asset(
-                                                                  currentUrl,
-                                                                  fit: BoxFit.contain,
-                                                                  errorBuilder: (_, __, ___) => const Icon(
-                                                                    Icons.image_outlined,
-                                                                    color: Colors.grey,
-                                                                    size: 36,
-                                                                  ),
-                                                                )
-                                                          : const Column(
-                                                              mainAxisAlignment: MainAxisAlignment.center,
-                                                              children: [
-                                                                Icon(Icons.add_photo_alternate_outlined, color: Colors.grey, size: 28),
-                                                                SizedBox(height: 4),
-                                                                Text('Upload Gambar', style: TextStyle(color: Colors.grey, fontSize: 11)),
-                                                              ],
-                                                            ),
-                                                ),
+                                            Text(
+                                              'Makna Logo #${index + 1}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF0175C8),
                                               ),
                                             ),
-                                            const SizedBox(height: 4),
-                                            TextButton.icon(
-                                              onPressed: () => _pickMaknaLogoImage(index),
-                                              icon: const Icon(Icons.photo_library, size: 14),
-                                              label: Text(
-                                                hasSelectedFile || currentUrl.isNotEmpty ? 'Ganti Gambar' : 'Pilih Gambar',
-                                                style: const TextStyle(fontSize: 12),
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                                color: Colors.redAccent,
+                                                size: 20,
                                               ),
+                                              onPressed: () =>
+                                                  _removeMaknaLogoField(index),
                                             ),
                                           ],
                                         ),
-                                      ),
-                                      const SizedBox(height: 8),
+                                        const SizedBox(height: 4),
 
-                                       // Judul / Nama Elemen Logo
-                                      TextFormField(
-                                        controller: _maknaLogoTitleControllers[index],
-                                        decoration: InputDecoration(
-                                          labelText: 'Nama Elemen Logo',
-                                          hintText: 'Contoh: Angsa / Bunga Teratai',
-                                          isDense: true,
-                                          focusedBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(8),
-                                            borderSide: const BorderSide(color: Color(0xFF0175C8), width: 1.5),
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(8),
+                                        // Gambar Logo Picker & Preview
+                                        Center(
+                                          child: Column(
+                                            children: [
+                                              GestureDetector(
+                                                onTap: () =>
+                                                    _pickMaknaLogoImage(index),
+                                                child: Container(
+                                                  width: 140,
+                                                  height: 80,
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                    border: Border.all(
+                                                        color: const Color(
+                                                            0xFF90CAF9)),
+                                                  ),
+                                                  child: ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                    child: hasSelectedFile
+                                                        ? Image.file(
+                                                            _maknaLogoSelectedFiles[
+                                                                index]!,
+                                                            fit: BoxFit.contain,
+                                                            cacheWidth: 280,
+                                                          )
+                                                        : currentUrl.isNotEmpty
+                                                            ? currentUrl.startsWith(
+                                                                        'http://') ||
+                                                                    currentUrl
+                                                                        .startsWith(
+                                                                            'https://')
+                                                                ? Image.network(
+                                                                    currentUrl,
+                                                                    fit: BoxFit
+                                                                        .contain,
+                                                                    cacheWidth:
+                                                                        280,
+                                                                    errorBuilder: (_,
+                                                                            __,
+                                                                            ___) =>
+                                                                        const Icon(
+                                                                      Icons
+                                                                          .broken_image,
+                                                                      color: Colors
+                                                                          .grey,
+                                                                      size: 36,
+                                                                    ),
+                                                                  )
+                                                                : Image.asset(
+                                                                    currentUrl,
+                                                                    fit: BoxFit
+                                                                        .contain,
+                                                                    cacheWidth:
+                                                                        280,
+                                                                    errorBuilder: (_,
+                                                                            __,
+                                                                            ___) =>
+                                                                        const Icon(
+                                                                      Icons
+                                                                          .image_outlined,
+                                                                      color: Colors
+                                                                          .grey,
+                                                                      size: 36,
+                                                                    ),
+                                                                  )
+                                                            : const Column(
+                                                                mainAxisAlignment:
+                                                                    MainAxisAlignment
+                                                                        .center,
+                                                                children: [
+                                                                  Icon(
+                                                                      Icons
+                                                                          .add_photo_alternate_outlined,
+                                                                      color: Colors
+                                                                          .grey,
+                                                                      size: 28),
+                                                                  SizedBox(
+                                                                      height:
+                                                                          4),
+                                                                  Text(
+                                                                      'Upload Gambar',
+                                                                      style: TextStyle(
+                                                                          color: Colors
+                                                                              .grey,
+                                                                          fontSize:
+                                                                              11)),
+                                                                ],
+                                                              ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              TextButton.icon(
+                                                onPressed: () =>
+                                                    _pickMaknaLogoImage(index),
+                                                icon: const Icon(
+                                                    Icons.photo_library,
+                                                    size: 14),
+                                                label: Text(
+                                                  hasSelectedFile ||
+                                                          currentUrl.isNotEmpty
+                                                      ? 'Ganti Gambar'
+                                                      : 'Pilih Gambar',
+                                                  style: const TextStyle(
+                                                      fontSize: 12),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 10),
+                                        const SizedBox(height: 8),
 
-                                      // Deskripsi Makna Logo
-                                      TextFormField(
-                                        controller: _maknaLogoDescControllers[index],
-                                        minLines: 2,
-                                        maxLines: null,
-                                        keyboardType: TextInputType.multiline,
-                                        decoration: InputDecoration(
-                                          labelText: 'Deskripsi Makna Logo',
-                                          hintText: 'Penjelasan filosofi elemen logo ini...',
-                                          alignLabelWithHint: true,
-                                          isDense: true,
-                                          focusedBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(8),
-                                            borderSide: const BorderSide(color: Color(0xFF0175C8), width: 1.5),
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(8),
+                                        // Judul / Nama Elemen Logo
+                                        TextFormField(
+                                          controller:
+                                              _maknaLogoTitleControllers[index],
+                                          decoration: InputDecoration(
+                                            labelText: 'Nama Elemen Logo',
+                                            hintText:
+                                                'Contoh: Angsa / Bunga Teratai',
+                                            isDense: true,
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              borderSide: const BorderSide(
+                                                  color: Color(0xFF0175C8),
+                                                  width: 1.5),
+                                            ),
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(height: 10),
+
+                                        // Deskripsi Makna Logo
+                                        TextFormField(
+                                          controller:
+                                              _maknaLogoDescControllers[index],
+                                          minLines: 2,
+                                          maxLines: null,
+                                          keyboardType: TextInputType.multiline,
+                                          decoration: InputDecoration(
+                                            labelText: 'Deskripsi Makna Logo',
+                                            hintText:
+                                                'Penjelasan filosofi elemen logo ini...',
+                                            alignLabelWithHint: true,
+                                            isDense: true,
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              borderSide: const BorderSide(
+                                                  color: Color(0xFF0175C8),
+                                                  width: 1.5),
+                                            ),
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              },
+                            ),
                           ),
                         const SizedBox(height: 20),
 
@@ -1251,57 +1392,59 @@ class _HimtikaKabinetAboutTabState extends State<HimtikaKabinetAboutTab> {
                         ),
                         const SizedBox(height: 8),
 
-                        ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _misiControllers.length,
-                          itemBuilder: (context, index) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 14,
-                                    backgroundColor: const Color(0xFF0175C8),
-                                    child: Text(
-                                      '${index + 1}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _misiControllers[index],
-                                      minLines: 1,
-                                      maxLines: null,
-                                      keyboardType: TextInputType.multiline,
-                                      decoration: InputDecoration(
-                                        hintText: 'Poin Misi ${index + 1}',
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        contentPadding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 10,
+                        Column(
+                          children: List.generate(
+                            _misiControllers.length,
+                            (index) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 14,
+                                      backgroundColor: const Color(0xFF0175C8),
+                                      child: Text(
+                                        '${index + 1}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      color: Colors.redAccent,
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _misiControllers[index],
+                                        minLines: 1,
+                                        maxLines: null,
+                                        keyboardType: TextInputType.multiline,
+                                        decoration: InputDecoration(
+                                          hintText: 'Poin Misi ${index + 1}',
+                                          border: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    onPressed: () => _removeMisiField(index),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: Colors.redAccent,
+                                      ),
+                                      onPressed: () => _removeMisiField(index),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                         ),
 
                         const SizedBox(height: 20),

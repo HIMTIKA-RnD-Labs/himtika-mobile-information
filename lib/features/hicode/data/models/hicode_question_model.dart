@@ -11,16 +11,16 @@ class HiCodeQuestionModel extends HiCodeQuestion {
 
   factory HiCodeQuestionModel.fromMap(Map<String, dynamic> map) {
     // Parsing list opsi dari format RPC baru (array of ROW)
-    final optionsList = (map['options'] as List<dynamic>?) ?? [];
+    final optionsList = (map['options'] as List<dynamic>?) ?? const [];
     final options = optionsList
-        // Setiap elemen adalah Map yang mungkin berisi 'row'
-        .map((opt) => HiCodeOptionModel.fromMap(opt as Map<String, dynamic>))
+        .whereType<Map>()
+        .map((opt) => HiCodeOptionModel.fromMap(Map<String, dynamic>.from(opt)))
         .toList();
 
     return HiCodeQuestionModel(
-      id: map['id'],
-      questionText: map['question_text'],
-      imageUrl: map['image_url'],
+      id: map['id']?.toString() ?? '',
+      questionText: map['question_text']?.toString() ?? '',
+      imageUrl: map['image_url']?.toString(),
       options: options, // Masukkan list opsi yang sudah diparsing
     );
   }

@@ -38,7 +38,7 @@ class CategoryDetailScreen extends StatelessWidget {
   }
 }
 
-class _CategoryDetailView extends StatelessWidget {
+class _CategoryDetailView extends StatefulWidget {
   final String categoryId;
   final String userName;
   final HiCodeCategory? initialCategory;
@@ -48,6 +48,13 @@ class _CategoryDetailView extends StatelessWidget {
     required this.userName,
     this.initialCategory,
   });
+
+  @override
+  State<_CategoryDetailView> createState() => _CategoryDetailViewState();
+}
+
+class _CategoryDetailViewState extends State<_CategoryDetailView> {
+  bool _progressChanged = false;
 
   Future<void> _refresh(BuildContext context) {
     final completer = Completer<void>();
@@ -61,16 +68,17 @@ class _CategoryDetailView extends StatelessWidget {
     BuildContext context,
     HiCodeMaterial material,
   ) async {
-    await Navigator.of(context).push(
+    final bool? changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => MaterialDetailScreen(
           materialId: material.id,
-          userName: userName,
+          userName: widget.userName,
         ),
       ),
     );
-    if (context.mounted) {
-      await _refresh(context);
+    if (changed == true && mounted) {
+      _progressChanged = true;
+      await _refresh(this.context);
     }
   }
 
@@ -78,10 +86,10 @@ class _CategoryDetailView extends StatelessWidget {
     BuildContext context,
     HiCodeCategoryDetail detail,
   ) async {
-    await Navigator.of(context).push(
+    final bool? changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => OverallExamScreen(
-          userName: userName,
+          userName: widget.userName,
           categoryId: detail.id,
           categoryName: detail.name,
           materialTitles:
@@ -90,14 +98,21 @@ class _CategoryDetailView extends StatelessWidget {
         ),
       ),
     );
-    if (context.mounted) {
-      await _refresh(context);
+    if (changed == true && mounted) {
+      _progressChanged = true;
+      await _refresh(this.context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        Navigator.of(context).pop(_progressChanged);
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF6F8FA),
       body: SafeArea(
         top: false,
@@ -122,10 +137,10 @@ class _CategoryDetailView extends StatelessWidget {
           builder: (context, state) {
             final detail = state.detail;
             final headerTitle =
-                detail?.name ?? initialCategory?.name ?? 'Detail Bidang';
+                detail?.name ?? widget.initialCategory?.name ?? 'Detail Bidang';
             final headerDescription = detail?.description.isNotEmpty == true
                 ? detail!.description
-                : (initialCategory?.description ?? '');
+                : (widget.initialCategory?.description ?? '');
 
             if (state.status == CategoryDetailStatus.loading &&
                 detail == null) {
@@ -176,7 +191,7 @@ class _CategoryDetailView extends StatelessWidget {
                               onPressed: () => context
                                   .read<CategoryDetailBloc>()
                                   .add(FetchCategoryDetail(
-                                      categoryId: categoryId)),
+                                      categoryId: widget.categoryId)),
                               icon: const Icon(Icons.refresh_rounded, size: 18),
                               label: const Text('Coba Lagi'),
                               style: ElevatedButton.styleFrom(
@@ -212,41 +227,68 @@ class _CategoryDetailView extends StatelessWidget {
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: () => _refresh(context),
-                    child: SingleChildScrollView(
+                    child: CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _CategoryLeaderboardCard(
-                            categoryId: detail.id,
-                            categoryName: detail.name,
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _CategoryLeaderboardCard(
+                                  categoryId: detail.id,
+                                  categoryName: detail.name,
+                                ),
+                                const SizedBox(height: 22),
+                                if (detail.materials.isNotEmpty) ...[
+                                  _buildSectionTitle('Kategori'),
+                                  const SizedBox(height: 12),
+                                  _buildMaterialShortcutRow(
+                                    context,
+                                    detail.materials,
+                                    categoryColor,
+                                  ),
+                                  const SizedBox(height: 22),
+                                ],
+                                _buildSectionTitle('Pilihan Materi'),
+                                const SizedBox(height: 12),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 22),
-                          if (detail.materials.isNotEmpty) ...[
-                            _buildSectionTitle('Kategori'),
-                            const SizedBox(height: 12),
-                            _buildMaterialShortcutRow(
-                              context,
-                              detail.materials,
-                              categoryColor,
+                        ),
+                        if (detail.materials.isEmpty)
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            sliver: SliverToBoxAdapter(
+                              child: _buildEmptyMaterialsCard(),
                             ),
-                            const SizedBox(height: 22),
-                          ],
-                          _buildSectionTitle('Pilihan Materi'),
-                          const SizedBox(height: 12),
-                          if (detail.materials.isEmpty)
-                            _buildEmptyMaterialsCard()
-                          else
-                            _buildMaterialList(
-                              context,
-                              detail.materials,
-                              categoryColor,
+                          )
+                        else
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            sliver: SliverList.separated(
+                              itemCount: detail.materials.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 14),
+                              itemBuilder: (context, index) {
+                                final material = detail.materials[index];
+                                return _CategoryMaterialCard(
+                                  material: material,
+                                  fallbackColor: categoryColor,
+                                  onTap: () =>
+                                      _openMaterialDetail(context, material),
+                                );
+                              },
                             ),
-                          const SizedBox(height: 24),
-                          _buildFinalExamCard(context, detail),
-                        ],
-                      ),
+                          ),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+                          sliver: SliverToBoxAdapter(
+                            child: _buildFinalExamCard(context, detail),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -254,6 +296,7 @@ class _CategoryDetailView extends StatelessWidget {
             );
           },
         ),
+      ),
       ),
     );
   }
@@ -287,7 +330,7 @@ class _CategoryDetailView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.of(context).pop(_progressChanged),
                   icon: Image.asset(
                     'src/features/hicode/materi/kembali.png',
                     width: 32,
@@ -403,27 +446,6 @@ class _CategoryDetailView extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-
-  Widget _buildMaterialList(
-    BuildContext context,
-    List<HiCodeMaterial> materials,
-    Color fallbackColor,
-  ) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: materials.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 14),
-      itemBuilder: (context, index) {
-        final material = materials[index];
-        return _CategoryMaterialCard(
-          material: material,
-          fallbackColor: fallbackColor,
-          onTap: () => _openMaterialDetail(context, material),
-        );
-      },
     );
   }
 

@@ -8,11 +8,9 @@ import '../bloc/share_workspace/share_workspace_bloc.dart';
 
 class ShareWorkspaceDialog extends StatefulWidget {
   final String workspaceId;
-  final String workspaceTitle;
   const ShareWorkspaceDialog({
     super.key,
     required this.workspaceId,
-    required this.workspaceTitle,
   });
 
   @override
@@ -238,7 +236,7 @@ class _ShareWorkspaceDialogState extends State<ShareWorkspaceDialog> {
                       borderRadius: BorderRadius.circular(12),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxHeight: MediaQuery.of(context).size.height * 0.25,
+                          maxHeight: MediaQuery.sizeOf(context).height * 0.25,
                         ),
                         child: _buildSearchResults(state),
                       ),

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_hicode_material.dart';
@@ -32,11 +33,11 @@ class MaterialManagementBloc
         _deleteHiCodeMaterial = deleteHiCodeMaterial,
         _updateHiCodeMaterial = updateHiCodeMaterial,
         super(const MaterialManagementState()) {
-    on<LoadAdminMaterials>(_onLoadAdminMaterials);
+    on<LoadAdminMaterials>(_onLoadAdminMaterials, transformer: restartable());
     on<MaterialCategoryFilterChanged>(_onCategoryFilterChanged);
-    on<AddMaterialSubmitted>(_onAddMaterial);
-    on<DeleteMaterialPressed>(_onDeleteMaterial);
-    on<UpdateMaterialSubmitted>(_onUpdateMaterial);
+    on<AddMaterialSubmitted>(_onAddMaterial, transformer: sequential());
+    on<DeleteMaterialPressed>(_onDeleteMaterial, transformer: sequential());
+    on<UpdateMaterialSubmitted>(_onUpdateMaterial, transformer: sequential());
   }
 
   void _onCategoryFilterChanged(
@@ -57,6 +58,7 @@ class MaterialManagementBloc
       final categoriesFuture = _getHiCodeCategories();
 
       final results = await Future.wait([materialsFuture, categoriesFuture]);
+      if (emit.isDone || isClosed) return;
 
       final materials = results[0] as List<AdminHiCodeMaterial>;
       final categories = results[1] as List<HiCodeCategory>;
@@ -67,11 +69,27 @@ class MaterialManagementBloc
         categories: categories,
       ));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: MaterialManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
       ));
     }
+  }
+
+  Future<void> _reloadMaterialsOnly(
+    Emitter<MaterialManagementState> emit,
+  ) async {
+    if (state.categories.isEmpty) {
+      add(LoadAdminMaterials());
+      return;
+    }
+    final materials = await _getAdminHiCodeMaterials();
+    if (emit.isDone || isClosed) return;
+    emit(state.copyWith(
+      status: MaterialManagementStatus.success,
+      materials: materials,
+    ));
   }
 
   Future<void> _onAddMaterial(
@@ -86,8 +104,10 @@ class MaterialManagementBloc
         borderColor: event.borderColor,
         order: event.order,
       );
-      add(LoadAdminMaterials());
+      if (emit.isDone || isClosed) return;
+      await _reloadMaterialsOnly(emit);
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: MaterialManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
@@ -101,8 +121,10 @@ class MaterialManagementBloc
     emit(state.copyWith(status: MaterialManagementStatus.loading));
     try {
       await _deleteHiCodeMaterial(id: event.id);
-      add(LoadAdminMaterials());
+      if (emit.isDone || isClosed) return;
+      await _reloadMaterialsOnly(emit);
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: MaterialManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
@@ -124,8 +146,10 @@ class MaterialManagementBloc
         borderColor: event.borderColor,
         order: event.order,
       );
-      add(LoadAdminMaterials());
+      if (emit.isDone || isClosed) return;
+      await _reloadMaterialsOnly(emit);
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: MaterialManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),

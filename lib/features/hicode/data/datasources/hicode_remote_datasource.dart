@@ -97,8 +97,11 @@ class HiCodeRemoteDatasourceImpl implements HiCodeRemoteDatasource {
       'p_related_id': relatedId,
       'p_question_type': questionType,
     });
-    // Hasilnya sudah List<Map<String, dynamic>>, langsung return
-    return List<Map<String, dynamic>>.from(data ?? []);
+    if (data is! List) return [];
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   @override

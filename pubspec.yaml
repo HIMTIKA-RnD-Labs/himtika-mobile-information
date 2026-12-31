@@ -112,6 +112,8 @@ flutter:
     - src/features/home/icons/mailbox.png
     - src/features/home/icons/roket.png
     - src/features/home/icons/whatsapp.svg
+    - src/features/profile/images/build_empty.png
+    - src/features/profile/images/portfolio_empty.png
     - src/features/AdminPanel/images/dashboard.png
     - src/features/login&register/images/logo.png
     - src/features/login&register/images/himtika.png

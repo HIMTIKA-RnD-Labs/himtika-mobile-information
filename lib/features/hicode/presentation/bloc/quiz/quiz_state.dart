@@ -35,6 +35,7 @@ class QuizState extends Equatable {
     Map<int, String>? selectedAnswers,
     QuizResult? result,
     String? error,
+    bool clearError = false,
     DateTime? quizStartTime,
     Duration? timeTaken,
   }) {
@@ -45,7 +46,7 @@ class QuizState extends Equatable {
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       selectedAnswers: selectedAnswers ?? this.selectedAnswers,
       result: result ?? this.result,
-      error: error ?? this.error,
+      error: clearError ? null : (error ?? this.error),
       quizStartTime: quizStartTime ?? this.quizStartTime,
       timeTaken: timeTaken ?? this.timeTaken,
     );

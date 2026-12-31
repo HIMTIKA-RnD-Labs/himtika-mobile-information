@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:himtika_mobile_information/features/auth/domain/entities/user.dart';
@@ -28,7 +29,27 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         _getHomeContent = getHomeContent,
         _homeRepository = homeRepository,
         super(const HomeState()) {
-    on<LoadHomeData>(_onLoadHomeData);
+    on<LoadHomeData>(_onLoadHomeData, transformer: sequential());
+    on<RefreshHiCodeResume>(_onRefreshHiCodeResume, transformer: sequential());
+  }
+
+  Future<void> _onRefreshHiCodeResume(
+    RefreshHiCodeResume event,
+    Emitter<HomeState> emit,
+  ) async {
+    final userId = state.currentUser?.id;
+    if (userId == null || userId.isEmpty) return;
+    final activeRepo = _homeRepository ?? _getHomeContent.repository;
+    try {
+      final resume = await activeRepo.getLatestHiCodeResume(userId);
+      if (emit.isDone) return;
+      emit(state.copyWith(
+        hiCodeResume: resume,
+        clearHiCodeResume: resume == null,
+      ));
+    } catch (_) {
+      // Non-fatal: pertahankan resume sebelumnya
+    }
   }
 
   Future<void> _onLoadHomeData(

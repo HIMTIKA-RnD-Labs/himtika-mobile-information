@@ -12,18 +12,26 @@ class RolesManagementRemoteDatasourceImpl implements RolesManagementRemoteDataso
   RolesManagementRemoteDatasourceImpl({required this.client});
 
   @override
-  Future<List<Map<String, dynamic>>> searchUsers(String query, String scope) async { // <-- TAMBAHKAN scope
+  Future<List<Map<String, dynamic>>> searchUsers(String query, String scope) async {
     final data = await client.rpc('search_admin_users', params: {
       'p_query': query,
-      'p_scope': scope, // <-- KIRIM scope KE RPC
+      'p_scope': scope,
     });
-    return List<Map<String, dynamic>>.from(data);
+    if (data is! List) return [];
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   @override
   Future<List<Map<String, dynamic>>> getAssignableRoles() async {
     final data = await client.rpc('get_assignable_roles');
-    return List<Map<String, dynamic>>.from(data);
+    if (data is! List) return [];
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   @override
@@ -37,6 +45,7 @@ class RolesManagementRemoteDatasourceImpl implements RolesManagementRemoteDataso
   @override
   Future<Map<String, dynamic>> getAllRolesGrouped() async {
     final data = await client.rpc('get_all_roles_grouped');
-    return data as Map<String, dynamic>;
+    if (data is! Map) return {};
+    return Map<String, dynamic>.from(data);
   }
 }

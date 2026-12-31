@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../himtika/domain/entities/himtika_kabinet.dart';
 import '../../../../himtika/domain/entities/himtika_about.dart';
@@ -15,16 +16,17 @@ class HimtikaManagementBloc
   HimtikaManagementBloc({required HimtikaRepository repository})
       : _repository = repository,
         super(const HimtikaManagementState()) {
-    on<FetchHimtikaAdminData>(_onFetchHimtikaAdminData);
-    on<UpdateKabinetEvent>(_onUpdateKabinet);
-    on<UpdateAboutEvent>(_onUpdateAbout);
-    on<CreateDivisiEvent>(_onCreateDivisi);
-    on<UpdateDivisiEvent>(_onUpdateDivisi);
-    on<DeleteDivisiEvent>(_onDeleteDivisi);
-    on<CreatePengurusEvent>(_onCreatePengurus);
-    on<UpdatePengurusEvent>(_onUpdatePengurus);
-    on<DeletePengurusEvent>(_onDeletePengurus);
-    on<SelectDivisiFilterEvent>(_onSelectDivisiFilter);
+    on<FetchHimtikaAdminData>(
+      _onFetchHimtikaAdminData,
+      transformer: restartable(),
+    );
+    on<UpdateKabinetEvent>(_onUpdateKabinet, transformer: sequential());
+    on<UpdateAboutEvent>(_onUpdateAbout, transformer: sequential());
+    on<CreateDivisiEvent>(_onCreateDivisi, transformer: sequential());
+    on<UpdateDivisiEvent>(_onUpdateDivisi, transformer: sequential());
+    on<CreatePengurusEvent>(_onCreatePengurus, transformer: sequential());
+    on<UpdatePengurusEvent>(_onUpdatePengurus, transformer: sequential());
+    on<DeletePengurusEvent>(_onDeletePengurus, transformer: sequential());
   }
 
   Future<void> _onFetchHimtikaAdminData(
@@ -39,6 +41,7 @@ class HimtikaManagementBloc
         _repository.getDivisiList(),
         _repository.getAllPengurus(),
       ]);
+      if (emit.isDone || isClosed) return;
 
       final kabinet = results[0] as HimtikaKabinet?;
       final about = results[1] as HimtikaAbout?;
@@ -57,8 +60,10 @@ class HimtikaManagementBloc
         divisiList: divisiList,
         pengurusList: pengurusList,
         selectedDivisiId: selectedId,
+        clearSelectedDivisi: selectedId == null,
       ));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: HimtikaManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
@@ -73,30 +78,46 @@ class HimtikaManagementBloc
     emit(state.copyWith(isSubmitting: true));
     try {
       String? logoUrl = event.kabinet.logoUrl;
-      if (event.logoFile != null) {
-        logoUrl = await _repository.uploadImage(
+      final List<Map<String, String>> updatedMaknaLogo =
+          event.kabinet.maknaLogo.map((e) => Map<String, String>.from(e)).toList();
+
+      final validMaknaUploads = <MapEntry<int, dynamic>>[];
+      if (event.maknaLogoFiles != null && event.maknaLogoFiles!.isNotEmpty) {
+        for (final entry in event.maknaLogoFiles!.entries) {
+          if (entry.key >= 0 && entry.key < updatedMaknaLogo.length) {
+            validMaknaUploads.add(entry);
+          }
+        }
+      }
+
+      final uploadFutures = <Future<String>>[];
+      final hasLogoUpload = event.logoFile != null;
+      if (hasLogoUpload) {
+        uploadFutures.add(_repository.uploadImage(
           file: event.logoFile!,
           bucketName: 'himtika-assets',
           pathPrefix: 'kabinet',
-        );
+        ));
+      }
+      for (final entry in validMaknaUploads) {
+        uploadFutures.add(_repository.uploadImage(
+          file: entry.value,
+          bucketName: 'himtika-assets',
+          pathPrefix: 'makna_logo',
+        ));
       }
 
-      List<Map<String, String>> updatedMaknaLogo = List.from(event.kabinet.maknaLogo);
-      if (event.maknaLogoFiles != null && event.maknaLogoFiles!.isNotEmpty) {
-        for (final entry in event.maknaLogoFiles!.entries) {
-          final index = entry.key;
-          final file = entry.value;
-          if (index >= 0 && index < updatedMaknaLogo.length) {
-            final uploadedUrl = await _repository.uploadImage(
-              file: file,
-              bucketName: 'himtika-assets',
-              pathPrefix: 'makna_logo',
-            );
-            updatedMaknaLogo[index] = {
-              ...updatedMaknaLogo[index],
-              'icon': uploadedUrl,
-            };
-          }
+      if (uploadFutures.isNotEmpty) {
+        final uploadedUrls = await Future.wait(uploadFutures);
+        int cursor = 0;
+        if (hasLogoUpload) {
+          logoUrl = uploadedUrls[cursor++];
+        }
+        for (final entry in validMaknaUploads) {
+          updatedMaknaLogo[entry.key] = {
+            ...updatedMaknaLogo[entry.key],
+            'icon': uploadedUrls[cursor++],
+          };
         }
       }
 
@@ -106,6 +127,7 @@ class HimtikaManagementBloc
       );
       await _repository.updateKabinet(updatedKabinet);
       final refreshedKabinet = await _repository.getActiveKabinet();
+      if (emit.isDone || isClosed) return;
 
       emit(state.copyWith(
         kabinet: refreshedKabinet ?? updatedKabinet,
@@ -113,6 +135,7 @@ class HimtikaManagementBloc
         successMessage: 'Berhasil mengedit informasi Kabinet!',
       ));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         isSubmitting: false,
         errorMessage: 'Gagal memperbarui kabinet: ${e.toString().replaceFirst('Exception: ', '')}',
@@ -213,37 +236,6 @@ class HimtikaManagementBloc
     }
   }
 
-  Future<void> _onDeleteDivisi(
-    DeleteDivisiEvent event,
-    Emitter<HimtikaManagementState> emit,
-  ) async {
-    emit(state.copyWith(isSubmitting: true));
-    try {
-      await _repository.deleteDivisi(event.divisiId);
-
-      final updatedDivisiList = await _repository.getDivisiList();
-      final updatedPengurusList = await _repository.getAllPengurus();
-
-      String? selectedId = state.selectedDivisiId;
-      if (selectedId == event.divisiId) {
-        selectedId = updatedDivisiList.isNotEmpty ? updatedDivisiList.first.id : null;
-      }
-
-      emit(state.copyWith(
-        divisiList: updatedDivisiList,
-        pengurusList: updatedPengurusList,
-        selectedDivisiId: selectedId,
-        isSubmitting: false,
-        successMessage: 'Divisi berhasil dihapus!',
-      ));
-    } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Gagal menghapus divisi: ${e.toString().replaceFirst('Exception: ', '')}',
-      ));
-    }
-  }
-
   Future<void> _onCreatePengurus(
     CreatePengurusEvent event,
     Emitter<HimtikaManagementState> emit,
@@ -331,12 +323,5 @@ class HimtikaManagementBloc
         errorMessage: 'Gagal menghapus pengurus: ${e.toString().replaceFirst('Exception: ', '')}',
       ));
     }
-  }
-
-  Future<void> _onSelectDivisiFilter(
-    SelectDivisiFilterEvent event,
-    Emitter<HimtikaManagementState> emit,
-  ) async {
-    emit(state.copyWith(selectedDivisiId: event.divisiId));
   }
 }

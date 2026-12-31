@@ -7,8 +7,6 @@ import 'package:intl/intl.dart';
 import 'widgets/add_question_dialog.dart';
 import 'widgets/edit_question_dialog.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_question.dart';
-// Import DTO baru
-import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_chapter_map_entry.dart';
 
 class QuestionBankScreen extends StatelessWidget {
   const QuestionBankScreen({super.key});
@@ -279,10 +277,14 @@ class QuestionBankScreen extends StatelessWidget {
       }),
     ];
 
+    final safeValue = dataMap.containsKey(state.selectedMaterialId)
+        ? state.selectedMaterialId
+        : null;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0.0),
       child: DropdownButtonFormField<String>(
-        value: state.selectedMaterialId, // Nilai saat ini
+        value: safeValue, // Nilai saat ini
         items: items,
         hint: Text(hintText),
         isExpanded: true,
@@ -338,10 +340,14 @@ class QuestionBankScreen extends StatelessWidget {
       }),
     ];
 
+    final safeValue = filteredChapters.containsKey(state.selectedChapterId)
+        ? state.selectedChapterId
+        : null;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0.0),
       child: DropdownButtonFormField<String>(
-        value: state.selectedChapterId, // Nilai saat ini
+        value: safeValue, // Nilai saat ini
         items: items,
         hint: Text(hintText),
         isExpanded: true,
@@ -365,7 +371,9 @@ class QuestionBankScreen extends StatelessWidget {
   
   void _showAddQuestionDialog(BuildContext context) {
     final bloc = context.read<QuestionBankBloc>();
-    bloc.add(const LoadDropdownData());
+    if (!bloc.state.hasLoadedDropdowns) {
+      bloc.add(const LoadDropdownData());
+    }
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -380,11 +388,22 @@ class QuestionBankScreen extends StatelessWidget {
 
   void _showEditQuestionDialog(BuildContext context, AdminQuestion question) async {
     final bloc = context.read<QuestionBankBloc>();
-    bloc.add(const LoadDropdownData());
+    if (!bloc.state.hasLoadedDropdowns) {
+      bloc.add(const LoadDropdownData());
+    }
     bloc.add(FetchQuestionDetailsForEdit(questionId: question.id));
 
-    final currentState = await bloc.stream
-        .firstWhere((state) => state.status != QuestionBankStatus.fetchingDetails);
+    QuestionBankState currentState;
+    try {
+      currentState = await bloc.stream.firstWhere(
+        (state) =>
+            (state.status == QuestionBankStatus.success &&
+                state.questionDetail?.id == question.id) ||
+            state.status == QuestionBankStatus.failure,
+      );
+    } catch (_) {
+      return;
+    }
 
     if (currentState.status == QuestionBankStatus.success &&
         currentState.questionDetail != null &&

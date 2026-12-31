@@ -9,9 +9,9 @@ class QuizResultModel extends QuizResult {
 
   factory QuizResultModel.fromMap(Map<String, dynamic> map) {
     return QuizResultModel(
-      score: map['score'] ?? 0,
-      correctCount: map['correct_count'] ?? 0,
-      totalQuestions: map['total_questions'] ?? 0,
+      score: (map['score'] as num?)?.toInt() ?? 0,
+      correctCount: (map['correct_count'] as num?)?.toInt() ?? 0,
+      totalQuestions: (map['total_questions'] as num?)?.toInt() ?? 0,
     );
   }
 }

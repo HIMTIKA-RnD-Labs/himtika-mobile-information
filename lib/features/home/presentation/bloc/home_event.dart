@@ -16,3 +16,7 @@ class LoadHomeData extends HomeEvent {
   @override
   List<Object?> get props => [completer];
 }
+
+class RefreshHiCodeResume extends HomeEvent {
+  const RefreshHiCodeResume();
+}

@@ -9,7 +9,6 @@ import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/adminpanel_event.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/roles_management/roles_management_event.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/roles_management/roles_management_state.dart';
-import 'package:himtika_mobile_information/features/roles/domain/entities/role.dart';
 import 'sidebar.dart';
 
 class RolesPage extends StatelessWidget {
@@ -45,14 +44,14 @@ class _RolesViewState extends State<_RolesView> {
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
       context
           .read<RolesManagementBloc>()
           .add(SearchUsersChanged(query, scope: _currentScope));
     });
   }
 
-  void _showEditRolesDialog(
-      AdminUser user, RolesManagementState state, bool isGeneral) {
+  void _showEditRolesDialog(AdminUser user, bool isGeneral) {
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -60,7 +59,6 @@ class _RolesViewState extends State<_RolesView> {
           value: BlocProvider.of<RolesManagementBloc>(context),
           child: _EditRolesDialog(
             user: user,
-            state: state,
             isGeneralScope: isGeneral,
           ),
         );
@@ -120,8 +118,11 @@ class _RolesViewState extends State<_RolesView> {
           builder: (context, state) {
             return Padding(
               padding: const EdgeInsets.all(16),
-              child: _buildRoleSection(state,
-                  (user) => _showEditRolesDialog(user, state, _currentScope == 'GENERAL')),
+              child: _buildRoleSection(
+                state,
+                (user) =>
+                    _showEditRolesDialog(user, _currentScope == 'GENERAL'),
+              ),
             );
           },
         ),
@@ -287,13 +288,12 @@ class _TableHeader extends StatelessWidget {
 
 class _EditRolesDialog extends StatefulWidget {
   final AdminUser user;
-  final RolesManagementState state;
   final bool isGeneralScope;
 
-  const _EditRolesDialog(
-      {required this.user,
-      required this.state,
-      required this.isGeneralScope});
+  const _EditRolesDialog({
+    required this.user,
+    required this.isGeneralScope,
+  });
 
   @override
   State<_EditRolesDialog> createState() => _EditRolesDialogState();
@@ -306,8 +306,9 @@ class _EditRolesDialogState extends State<_EditRolesDialog> {
   void initState() {
     super.initState();
     _selectedRoleIds = widget.user.roles.map((r) => r.id).toSet();
-    if (widget.isGeneralScope && widget.state.allGroupedRoles.isEmpty) {
-      context.read<RolesManagementBloc>().add(const LoadAllGroupedRoles());
+    final bloc = context.read<RolesManagementBloc>();
+    if (widget.isGeneralScope && bloc.state.allGroupedRoles.isEmpty) {
+      bloc.add(const LoadAllGroupedRoles());
     }
   }
 
@@ -357,9 +358,13 @@ class _EditRolesDialogState extends State<_EditRolesDialog> {
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
       content: SizedBox(
         width: double.maxFinite,
-        child: widget.isGeneralScope
-            ? _buildGeneralRolesContent()
-            : _buildHimaRolesContent(),
+        child: BlocBuilder<RolesManagementBloc, RolesManagementState>(
+          builder: (context, state) {
+            return widget.isGeneralScope
+                ? _buildGeneralRolesContent(state)
+                : _buildHimaRolesContent(state);
+          },
+        ),
       ),
       actions: [
         TextButton(
@@ -371,12 +376,12 @@ class _EditRolesDialogState extends State<_EditRolesDialog> {
     );
   }
 
-  Widget _buildHimaRolesContent() {
+  Widget _buildHimaRolesContent(RolesManagementState state) {
     return ListView.builder(
       shrinkWrap: true,
-      itemCount: widget.state.assignableRoles.length,
+      itemCount: state.assignableRoles.length,
       itemBuilder: (context, index) {
-        final role = widget.state.assignableRoles[index];
+        final role = state.assignableRoles[index];
         return SwitchListTile(
           title: Text(role.name),
           value: _selectedRoleIds.contains(role.id),
@@ -392,10 +397,19 @@ class _EditRolesDialogState extends State<_EditRolesDialog> {
     );
   }
 
-  Widget _buildGeneralRolesContent() {
-    final groupedRoles = widget.state.allGroupedRoles;
+  Widget _buildGeneralRolesContent(RolesManagementState state) {
+    final groupedRoles = state.allGroupedRoles;
+    if (state.isLoadingGroupedRoles) {
+      return const SizedBox(
+        height: 120,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
     if (groupedRoles.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('Tidak ada role tersedia.', textAlign: TextAlign.center),
+      );
     }
     final groupNames = groupedRoles.keys.toList();
 
@@ -406,7 +420,8 @@ class _EditRolesDialogState extends State<_EditRolesDialog> {
         final groupName = groupNames[index];
         final rolesInGroup = groupedRoles[groupName]!;
         return ExpansionTile(
-          title: Text(groupName, style: const TextStyle(fontWeight: FontWeight.bold)),
+          title: Text(groupName,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
           children: rolesInGroup.map((role) {
             return SwitchListTile(
               title: Text(role.name),

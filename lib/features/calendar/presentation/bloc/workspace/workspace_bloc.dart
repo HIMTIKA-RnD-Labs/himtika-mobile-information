@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -39,11 +40,11 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
         _updateMemberRole = updateMemberRole,
         _connectivityBloc = connectivityBloc,
         super(const WorkspaceState()) {
-    on<LoadMyWorkspaces>(_onLoadMyWorkspaces);
-    on<CreateWorkspaceSubmitted>(_onCreateWorkspaceSubmitted);
-    on<UpdateWorkspaceSubmitted>(_onUpdateWorkspaceSubmitted);
-    on<DeleteWorkspacePressed>(_onDeleteWorkspacePressed);
-    on<UpdateMemberRolePressed>(_onUpdateMemberRolePressed);
+    on<LoadMyWorkspaces>(_onLoadMyWorkspaces, transformer: restartable());
+    on<CreateWorkspaceSubmitted>(_onCreateWorkspaceSubmitted, transformer: sequential());
+    on<UpdateWorkspaceSubmitted>(_onUpdateWorkspaceSubmitted, transformer: sequential());
+    on<DeleteWorkspacePressed>(_onDeleteWorkspacePressed, transformer: sequential());
+    on<UpdateMemberRolePressed>(_onUpdateMemberRolePressed, transformer: sequential());
 
     _listenToConnectivity();
   }
@@ -56,7 +57,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
 
     _connectivitySubscription = _connectivityBloc.stream.listen((connectivityState) {
       final isOnline = connectivityState.result != ConnectivityResult.none;
-      if (isOnline && _wasOffline) {
+      if (isOnline && _wasOffline && !isClosed) {
         add(LoadMyWorkspaces());
       }
       _wasOffline = !isOnline;
@@ -79,6 +80,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     }
     try {
       final workspaces = await _calendarRepository.getMyWorkspacesWithMembers();
+      if (emit.isDone || isClosed) return;
 
       workspaces.sort((a, b) {
         if (a.workspace.title == 'Agenda Himtika') return -1;
@@ -95,17 +97,17 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
         status: WorkspaceStatus.loaded,
         workspaces: workspaces,
       ));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = "Gagal memuat workspace.";
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
       }
       emit(state.copyWith(
         status: WorkspaceStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
@@ -117,11 +119,11 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   ) async {
     try {
       await _createWorkspace(title: event.title, description: event.description);
+      if (emit.isDone || isClosed) return;
       add(LoadMyWorkspaces());
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
@@ -131,7 +133,8 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
       }
       emit(state.copyWith(
         status: WorkspaceStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
@@ -147,11 +150,11 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
         title: event.title,
         description: event.description,
       );
+      if (emit.isDone || isClosed) return;
       add(LoadMyWorkspaces()); // Muat ulang daftar setelah update
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
@@ -160,7 +163,8 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
       }
       emit(state.copyWith(
         status: WorkspaceStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
@@ -171,18 +175,19 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   ) async {
     try {
       await _deleteWorkspace(event.workspaceId);
+      if (emit.isDone || isClosed) return;
       add(LoadMyWorkspaces()); // Muat ulang daftar setelah hapus
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = "Gagal menghapus workspace.";
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
       }
       emit(state.copyWith(
         status: WorkspaceStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
@@ -197,12 +202,12 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
         userIdToUpdate: event.userIdToUpdate,
         newRole: event.newRole,
       );
+      if (emit.isDone || isClosed) return;
       // Muat ulang daftar workspace agar UI ter-refresh
       add(LoadMyWorkspaces());
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
@@ -211,7 +216,8 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
       }
       emit(state.copyWith(
         status: WorkspaceStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }

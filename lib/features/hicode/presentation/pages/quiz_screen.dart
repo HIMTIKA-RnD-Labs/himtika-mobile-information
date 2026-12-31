@@ -25,6 +25,7 @@ class QuizScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) => sl<QuizBloc>()..add(FetchQuiz(quizId: quizId)),
       child: BlocListener<QuizBloc, QuizState>(
+        listenWhen: (prev, curr) => prev.status != curr.status,
         listener: (listenerContext, state) {
           if (state.status == QuizStatus.submitted) {
             showQuizResultDialog(

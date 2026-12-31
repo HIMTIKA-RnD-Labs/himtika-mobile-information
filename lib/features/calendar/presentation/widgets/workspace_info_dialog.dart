@@ -40,17 +40,43 @@ class _WorkspaceInfoDialogState extends State<WorkspaceInfoDialog> {
     return BlocConsumer<WorkspaceBloc, WorkspaceState>(
       bloc: workspaceBloc,
       listenWhen: (prev, curr) =>
-          prev.status != curr.status &&
-          curr.status == WorkspaceStatus.failure &&
-          curr.errorMessage != null,
+          (curr.status == WorkspaceStatus.failure &&
+              curr.errorMessage != null &&
+              (prev.status != curr.status ||
+                  prev.errorNonce != curr.errorNonce)) ||
+          (curr.status == WorkspaceStatus.loaded &&
+              _optimisticRoles.isNotEmpty),
       listener: (context, state) {
-        setState(() => _optimisticRoles.clear());
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(state.errorMessage ?? 'Gagal mengubah peran anggota.'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        if (state.status == WorkspaceStatus.failure) {
+          setState(() => _optimisticRoles.clear());
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text(state.errorMessage ?? 'Gagal mengubah peran anggota.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        } else if (state.status == WorkspaceStatus.loaded &&
+            _optimisticRoles.isNotEmpty) {
+          final latest = state.workspaces.firstWhere(
+            (w) => w.workspace.id == widget.workspaceWithMembers.workspace.id,
+            orElse: () => widget.workspaceWithMembers,
+          );
+          final memberRoleById = {
+            for (final m in latest.members) m.user.id: m.role,
+          };
+          final confirmedIds = _optimisticRoles.entries
+              .where((entry) => memberRoleById[entry.key] == entry.value)
+              .map((entry) => entry.key)
+              .toList();
+          if (confirmedIds.isNotEmpty) {
+            setState(() {
+              for (final id in confirmedIds) {
+                _optimisticRoles.remove(id);
+              }
+            });
+          }
+        }
       },
       builder: (context, state) {
         final latest = state.workspaces.firstWhere(

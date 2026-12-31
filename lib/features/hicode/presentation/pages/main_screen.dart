@@ -40,7 +40,7 @@ class _HicodeScreenState extends State<HicodeScreen> {
   }
 
   Future<void> _openCategoryDetail(HiCodeCategory category) async {
-    await Navigator.of(context).push(
+    final bool? changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => CategoryDetailScreen(
           categoryId: category.id,
@@ -49,7 +49,7 @@ class _HicodeScreenState extends State<HicodeScreen> {
         ),
       ),
     );
-    if (mounted) {
+    if (changed == true && mounted) {
       await _refreshData();
     }
   }
@@ -92,41 +92,56 @@ class _HicodeScreenState extends State<HicodeScreen> {
                 );
               }
 
-              return Stack(
-                children: [
-                  RefreshIndicator(
-                    onRefresh: _refreshData,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildTopIconBar(context),
-                          const SizedBox(height: 14),
-                          _buildHeroBanner(),
-                          const SizedBox(height: 22),
-                          _buildSectionTitle('Kategori Kelas'),
-                          const SizedBox(height: 12),
-                          _buildCategoryShortcutRow(state.categories),
-                          const SizedBox(height: 22),
-                          _buildSectionTitle('Pilihan Kelas'),
-                          const SizedBox(height: 12),
-                          if (state.categories.isEmpty)
-                            _buildEmptyCategoriesCard()
-                          else
-                            _buildCategoryCardList(state.categories),
-                        ],
+              return RefreshIndicator(
+                onRefresh: _refreshData,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildTopIconBar(context),
+                            const SizedBox(height: 14),
+                            _buildHeroBanner(),
+                            const SizedBox(height: 22),
+                            _buildSectionTitle('Kategori Kelas'),
+                            const SizedBox(height: 12),
+                            _buildCategoryShortcutRow(state.categories),
+                            const SizedBox(height: 22),
+                            _buildSectionTitle('Pilihan Kelas'),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (state.status == HicodeStatus.loading &&
-                      state.categories.isNotEmpty)
-                    Container(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                ],
+                    if (state.categories.isEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                        sliver: SliverToBoxAdapter(
+                          child: _buildEmptyCategoriesCard(),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                        sliver: SliverList.separated(
+                          itemCount: state.categories.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 16),
+                          itemBuilder: (context, index) {
+                            final category = state.categories[index];
+                            return _CategoryTrackCard(
+                              category: category,
+                              onTap: () => _openCategoryDetail(category),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
               );
             },
           ),
@@ -316,22 +331,6 @@ class _HicodeScreenState extends State<HicodeScreen> {
           );
         },
       ),
-    );
-  }
-
-  Widget _buildCategoryCardList(List<HiCodeCategory> categories) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: categories.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 16),
-      itemBuilder: (context, index) {
-        final category = categories[index];
-        return _CategoryTrackCard(
-          category: category,
-          onTap: () => _openCategoryDetail(category),
-        );
-      },
     );
   }
 }

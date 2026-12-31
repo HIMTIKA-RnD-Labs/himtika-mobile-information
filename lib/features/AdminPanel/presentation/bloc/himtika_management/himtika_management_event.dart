@@ -66,15 +66,6 @@ class UpdateDivisiEvent extends HimtikaManagementEvent {
   List<Object?> get props => [divisi, logoFile];
 }
 
-class DeleteDivisiEvent extends HimtikaManagementEvent {
-  final String divisiId;
-
-  const DeleteDivisiEvent({required this.divisiId});
-
-  @override
-  List<Object?> get props => [divisiId];
-}
-
 class CreatePengurusEvent extends HimtikaManagementEvent {
   final HimtikaPengurus pengurus;
   final File? fotoFile;
@@ -108,13 +99,4 @@ class DeletePengurusEvent extends HimtikaManagementEvent {
 
   @override
   List<Object?> get props => [pengurusId];
-}
-
-class SelectDivisiFilterEvent extends HimtikaManagementEvent {
-  final String? divisiId;
-
-  const SelectDivisiFilterEvent({this.divisiId});
-
-  @override
-  List<Object?> get props => [divisiId];
 }

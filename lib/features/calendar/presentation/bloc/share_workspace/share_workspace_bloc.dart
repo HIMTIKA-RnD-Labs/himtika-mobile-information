@@ -1,5 +1,4 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
-import 'dart:async';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/services.dart';
@@ -72,9 +71,10 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
       if (e.toString().toLowerCase().contains('socket')) {
         message = 'Koneksi gagal. Periksa internet Anda.';
       }
-      if (!emit.isDone) {
+      if (!emit.isDone && !isClosed) {
         emit(state.copyWith(
           searchStatus: SearchStatus.failure,
+          searchResults: const [],
           searchErrorMessage: message,
         ));
       }
@@ -101,11 +101,13 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
         inviteeEmail: event.email,
         role: event.role,
       );
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         shareStatus: ShareStatus.success,
         shareSuccessMessage: 'Undangan berhasil dikirim!',
       ));
     } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
@@ -120,7 +122,9 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
         shareErrorMessage: message,
       ));
     }
-    emit(state.copyWith(shareStatus: ShareStatus.initial));
+    if (!emit.isDone && !isClosed) {
+      emit(state.copyWith(shareStatus: ShareStatus.initial));
+    }
   }
 
   Future<void> _onCreateAndCopyLink(
@@ -137,11 +141,13 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
       );
       final link = 'https://himtika.cs.unsika.ac.id/join-workspace?token=$token';
       await Clipboard.setData(ClipboardData(text: link));
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         shareStatus: ShareStatus.success,
         shareSuccessMessage: 'Link undangan berhasil disalin!',
       ));
     } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
       String message = 'Gagal membuat link undangan.';
       if (e.toString().toLowerCase().contains('socket')) {
@@ -152,7 +158,9 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
         shareErrorMessage: message,
       ));
     }
-    emit(state.copyWith(shareStatus: ShareStatus.initial));
+    if (!emit.isDone && !isClosed) {
+      emit(state.copyWith(shareStatus: ShareStatus.initial));
+    }
   }
 
   Future<void> _onInviteByRoleSubmitted(
@@ -170,11 +178,13 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
         targetRoles: event.targetRoles,
         roleToGrant: event.roleToGrant,
       );
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         shareStatus: ShareStatus.success,
         shareSuccessMessage: 'Undangan berbasis role berhasil dikirim!',
       ));
     } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
@@ -188,6 +198,8 @@ class ShareWorkspaceBloc extends Bloc<ShareWorkspaceEvent, ShareWorkspaceState> 
         shareErrorMessage: message,
       ));
     }
-    emit(state.copyWith(shareStatus: ShareStatus.initial));
+    if (!emit.isDone && !isClosed) {
+      emit(state.copyWith(shareStatus: ShareStatus.initial));
+    }
   }
 }

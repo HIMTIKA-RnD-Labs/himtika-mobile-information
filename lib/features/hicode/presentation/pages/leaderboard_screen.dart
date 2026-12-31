@@ -29,12 +29,9 @@ class LeaderboardScreen extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: Opacity(
-                  opacity: 1.0,
-                  child: Image.asset(
-                    'src/features/hicode/rank/pattern_rank.png',
-                    fit: BoxFit.contain,
-                  ),
+                child: Image.asset(
+                  'src/features/hicode/rank/pattern_rank.png',
+                  fit: BoxFit.contain,
                 ),
               ),
               BlocConsumer<LeaderboardBloc, LeaderboardState>(
@@ -140,8 +137,9 @@ class LeaderboardScreen extends StatelessWidget {
                   final topThree = state.users.length > 2
                       ? state.users.sublist(0, 3)
                       : state.users;
-                  final others =
-                      state.users.length > 3 ? state.users.sublist(3) : [];
+                  final List<LeaderboardEntry> others = state.users.length > 3
+                      ? state.users.sublist(3)
+                      : const [];
 
                   return Column(
                     children: [
@@ -156,28 +154,96 @@ class LeaderboardScreen extends StatelessWidget {
                             return completer.future;
                           },
                           edgeOffset: 10.0,
-                          child: SingleChildScrollView(
+                          child: CustomScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            child: Column(
-                              children: [
-                                _FilterButtons(
-                                    selectedFilter: state.selectedFilter),
-                                if (state.status == LeaderboardStatus.loading)
-                                  const Padding(
-                                    padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
-                                    child: LinearProgressIndicator(
-                                      minHeight: 3,
-                                      backgroundColor: Colors.transparent,
-                                      color: Colors.white70,
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: Column(
+                                  children: [
+                                    _FilterButtons(
+                                        selectedFilter: state.selectedFilter),
+                                    if (state.status ==
+                                        LeaderboardStatus.loading)
+                                      const Padding(
+                                        padding:
+                                            EdgeInsets.fromLTRB(24, 10, 24, 0),
+                                        child: LinearProgressIndicator(
+                                          minHeight: 3,
+                                          backgroundColor: Colors.transparent,
+                                          color: Colors.white70,
+                                        ),
+                                      ),
+                                    const SizedBox(height: 24),
+                                    _Podium(topThree: topThree),
+                                  ],
+                                ),
+                              ),
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16.0),
+                                sliver: DecoratedSliver(
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.shade800,
+                                    borderRadius: const BorderRadius.only(
+                                      topLeft: Radius.circular(30),
+                                      topRight: Radius.circular(30),
                                     ),
                                   ),
-                                const SizedBox(height: 24),
-                                _Podium(topThree: topThree),
-                                _UserListSection(
-                                  users: others.cast<LeaderboardEntry>(),
+                                  sliver: SliverMainAxisGroup(
+                                    slivers: [
+                                      SliverToBoxAdapter(
+                                        child: Column(
+                                          children: [
+                                            const SizedBox(height: 24.0),
+                                            Container(
+                                              width: 40,
+                                              height: 5,
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                      vertical: 12),
+                                              decoration: BoxDecoration(
+                                                color: Colors.blue.shade600,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                          ],
+                                        ),
+                                      ),
+                                      if (others.isNotEmpty)
+                                        SliverPadding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                              16, 0, 16, 16),
+                                          sliver: SliverList.separated(
+                                            itemCount: others.length,
+                                            itemBuilder: (context, index) {
+                                              final user = others[index];
+                                              return _UserListTile(
+                                                user: user,
+                                                rank: index + 4,
+                                              );
+                                            },
+                                            separatorBuilder:
+                                                (context, index) =>
+                                                    const SizedBox(height: 12),
+                                          ),
+                                        ),
+                                      SliverFillRemaining(
+                                        hasScrollBody: false,
+                                        child: SizedBox(
+                                          height: others.isEmpty
+                                              ? MediaQuery.sizeOf(context)
+                                                      .height *
+                                                  0.4
+                                              : 0,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -333,68 +399,6 @@ class _Podium extends StatelessWidget {
   }
 }
 
-class _UserListSection extends StatelessWidget {
-  final List<LeaderboardEntry> users;
-
-  const _UserListSection({required this.users});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0),
-      padding: const EdgeInsets.only(top: 24.0),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade800,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(30),
-          topRight: Radius.circular(30),
-        ),
-      ),
-      child: Container(
-        constraints: BoxConstraints(
-          // Set tinggi minimal, misal 40% dari tinggi layar
-          minHeight: MediaQuery.of(context).size.height * 0.4,
-        ),
-        child: _UserList(users: users),
-      ),
-    );
-  }
-}
-
-class _UserList extends StatelessWidget {
-  final List<LeaderboardEntry> users;
-
-  const _UserList({required this.users});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 40,
-          height: 5,
-          margin: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade600,
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-        // Hapus Expanded dan RefreshIndicator dari sini
-        ListView.separated(
-          physics: const NeverScrollableScrollPhysics(), // Wajib
-          shrinkWrap: true, // Wajib
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          itemCount: users.length,
-          itemBuilder: (context, index) {
-            final user = users[index];
-            return _UserListTile(user: user, rank: index + 4);
-          },
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
-        ),
-      ],
-    );
-  }
-}
 //==================================================================
 // WIDGET-WIDGET PEMBANTU KECIL
 //==================================================================

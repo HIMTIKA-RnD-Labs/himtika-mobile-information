@@ -13,6 +13,7 @@ import 'package:himtika_mobile_information/features/hicode/presentation/pages/ma
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/sub_chapter_detail.dart';
 import 'package:himtika_mobile_information/features/himtika/presentation/pages/himtika_screen.dart';
 import 'package:himtika_mobile_information/features/home/presentation/pages/sidebar_home.dart';
+import 'package:himtika_mobile_information/features/profile/presentation/pages/profile_screen.dart';
 import 'package:himtika_mobile_information/utility/comingsoon_screen.dart';
 import 'package:himtika_mobile_information/utility/undermaintance_screen.dart';
 
@@ -67,7 +68,7 @@ class _HomePageViewState extends State<_HomePageView> {
     super.initState();
     _homeScrollController.addListener(_updateSupportFabVisibility);
     final connectivity = context.read<ConnectivityBloc>().state;
-    if (!connectivity.isOnline) {
+    if (connectivity.hasChecked && !connectivity.isOnline) {
       _wasOffline = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _showOfflineBanner();
@@ -121,6 +122,23 @@ class _HomePageViewState extends State<_HomePageView> {
     }
 
     setState(() => _selectedIndex = index);
+
+    if (index == 3) {
+      final homeBloc = context.read<HomeBloc>();
+      Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => const ProfileScreen()),
+      ).then((profileUpdated) {
+        if (mounted) {
+          setState(() => _selectedIndex = 0);
+        }
+        if (profileUpdated == true && !homeBloc.isClosed) {
+          homeBloc.add(const LoadHomeData());
+        }
+      });
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const UnderMaintenanceScreen()),
@@ -172,6 +190,7 @@ class _HomePageViewState extends State<_HomePageView> {
     return MultiBlocListener(
       listeners: [
         BlocListener<ConnectivityBloc, ConnectivityState>(
+          listenWhen: (previous, current) => current.hasChecked,
           listener: (context, connState) {
             if (!connState.isOnline) {
               if (!_wasOffline) {
@@ -319,10 +338,15 @@ class _HomePageViewState extends State<_HomePageView> {
         right: 16,
       ),
       decoration: const BoxDecoration(
-        color: Colors.blue,
+        color: Color(0xFF0175C8),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(20),
           bottomRight: Radius.circular(20),
+        ),
+        image: DecorationImage(
+          image: AssetImage('src/features/hicode/images/pattern_card.png'),
+          fit: BoxFit.cover,
+          opacity: 1.0,
         ),
       ),
       child: Row(
@@ -545,7 +569,7 @@ class _HomePageViewState extends State<_HomePageView> {
         ),
       );
       if (!homeBloc.isClosed) {
-        homeBloc.add(const LoadHomeData());
+        homeBloc.add(const RefreshHiCodeResume());
       }
     } finally {
       _isNavigatingHiCode = false;
@@ -577,7 +601,7 @@ class _HomePageViewState extends State<_HomePageView> {
         ),
       );
       if (!homeBloc.isClosed) {
-        homeBloc.add(const LoadHomeData());
+        homeBloc.add(const RefreshHiCodeResume());
       }
     } finally {
       _isNavigatingHiCode = false;

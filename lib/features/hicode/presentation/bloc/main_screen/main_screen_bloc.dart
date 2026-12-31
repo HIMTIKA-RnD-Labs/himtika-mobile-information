@@ -63,7 +63,8 @@ class HicodeBloc extends Bloc<HicodeEvent, HicodeState> {
     emit(state.copyWith(
         status: state.categories.isEmpty
             ? HicodeStatus.loading
-            : HicodeStatus.success));
+            : HicodeStatus.success,
+        clearError: true));
     try {
       final (categories, materials, allComplete, canTake, nextExamAt) =
           await _getMainScreenData();
@@ -76,6 +77,8 @@ class HicodeBloc extends Bloc<HicodeEvent, HicodeState> {
         allMaterialsComplete: allComplete,
         canTakeExamToday: canTake,
         nextExamAvailableAt: nextExamAt,
+        clearNextExamAvailableAt: nextExamAt == null,
+        clearError: true,
       ));
     } catch (e, stackTrace) {
       if (requestToken != _requestToken || isClosed) return;

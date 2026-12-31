@@ -308,12 +308,10 @@ class QuizOptionTile extends StatelessWidget {
 /// dan memicu dialog konfirmasi pengiriman jawaban pada soal terakhir.
 class QuizBottomNavBar extends StatelessWidget {
   final QuizState state;
-  final bool isFinalExam;
 
   const QuizBottomNavBar({
     super.key,
     required this.state,
-    this.isFinalExam = false,
   });
 
   @override

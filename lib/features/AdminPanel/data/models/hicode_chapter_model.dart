@@ -33,7 +33,6 @@ class HiCodeChapterModel extends HiCodeChapter {
     );
   }
 
-  @override
   Map<String, dynamic> toMap() { // toMap tidak terlalu relevan karena kita kirim ke RPC
     return {
       'id': id,

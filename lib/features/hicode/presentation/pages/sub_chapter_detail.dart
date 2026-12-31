@@ -58,7 +58,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
   bool _isCompletingQuizless = false;
   int? _lastSyncedSlide;
   bool _lastSyncedReachedEnd = false;
-  Future<void>? _inFlightSync;
+  Future<bool>? _inFlightSync;
 
   @override
   void initState() {
@@ -188,7 +188,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     if (_lastSyncedSlide == slideIndex &&
         _lastSyncedReachedEnd == effectiveReachedEnd) {
       if (_inFlightSync != null) {
-        await _inFlightSync;
+        return await _inFlightSync!;
       }
       return true;
     }
@@ -197,26 +197,24 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     final prevReachedEnd = _lastSyncedReachedEnd;
     _lastSyncedSlide = slideIndex;
     _lastSyncedReachedEnd = effectiveReachedEnd;
-    bool succeeded = true;
-    late final Future<void> trackedFuture;
+    late final Future<bool> trackedFuture;
     trackedFuture = _updateScrollPosition(
       widget.subChapterId,
       slideIndex.toDouble(),
       effectiveReachedEnd,
-    ).catchError((_) {
-      succeeded = false;
+    ).then((_) => true).catchError((_) {
       if (_lastSyncedSlide == slideIndex) {
         _lastSyncedSlide = prevSlide;
         _lastSyncedReachedEnd = prevReachedEnd;
       }
+      return false;
     }).whenComplete(() {
       if (identical(_inFlightSync, trackedFuture)) {
         _inFlightSync = null;
       }
     });
     _inFlightSync = trackedFuture;
-    await trackedFuture;
-    return succeeded;
+    return await trackedFuture;
   }
 
   /// Membuka status kuis di BLoC dan mengirim progres selesai baca ke Supabase

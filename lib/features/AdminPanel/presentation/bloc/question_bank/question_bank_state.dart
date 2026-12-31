@@ -18,6 +18,7 @@ class QuestionBankState extends Equatable {
   final Map<String, AdminChapterMapEntry> chaptersMap;
   final Map<String, String> materialsMap;
   final Map<String, String> categoriesMap;
+  final bool hasLoadedDropdowns;
   final AdminQuestionDetail? questionDetail;
   final QuestionBankFilter filter;
   final String? selectedCategoryId;
@@ -31,6 +32,7 @@ class QuestionBankState extends Equatable {
     this.chaptersMap = const {},
     this.materialsMap = const {},
     this.categoriesMap = const {},
+    this.hasLoadedDropdowns = false,
     this.questionDetail,
     this.filter = QuestionBankFilter.all,
     this.selectedCategoryId,
@@ -46,6 +48,7 @@ class QuestionBankState extends Equatable {
     Map<String, AdminChapterMapEntry>? chaptersMap,
     Map<String, String>? materialsMap,
     Map<String, String>? categoriesMap,
+    bool? hasLoadedDropdowns,
     AdminQuestionDetail? questionDetail,
     bool clearDetail = false,
     QuestionBankFilter? filter,
@@ -63,6 +66,7 @@ class QuestionBankState extends Equatable {
       chaptersMap: chaptersMap ?? this.chaptersMap,
       materialsMap: materialsMap ?? this.materialsMap,
       categoriesMap: categoriesMap ?? this.categoriesMap,
+      hasLoadedDropdowns: hasLoadedDropdowns ?? this.hasLoadedDropdowns,
       questionDetail:
           clearDetail ? null : (questionDetail ?? this.questionDetail),
       filter: filter ?? this.filter,
@@ -86,6 +90,7 @@ class QuestionBankState extends Equatable {
         chaptersMap,
         materialsMap,
         categoriesMap,
+        hasLoadedDropdowns,
         questionDetail,
         filter,
         selectedCategoryId,

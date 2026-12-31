@@ -3,10 +3,12 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_user.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/get_all_roles_grouped.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/get_assignable_roles.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/search_admin_users.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/update_user_roles.dart';
+import 'package:himtika_mobile_information/features/roles/domain/entities/role.dart';
 import 'roles_management_event.dart';
 import 'roles_management_state.dart';
 
@@ -28,32 +30,43 @@ class RolesManagementBloc
         _getAllRolesGrouped = getAllRolesGrouped,
         super(const RolesManagementState()) {
     on<SearchUsersChanged>(_onSearchUsersChanged, transformer: restartable());
-    on<LoadAllGroupedRoles>(_onLoadAllGroupedRoles);
-    on<UpdateUserRolesSubmitted>(_onUpdateUserRolesSubmitted);
+    on<LoadAllGroupedRoles>(_onLoadAllGroupedRoles, transformer: droppable());
+    on<UpdateUserRolesSubmitted>(
+      _onUpdateUserRolesSubmitted,
+      transformer: sequential(),
+    );
   }
 
   Future<void> _onSearchUsersChanged(
       SearchUsersChanged event, Emitter<RolesManagementState> emit) async {
-    emit(state.copyWith(status: RolesManagementStatus.loading));
+    emit(state.copyWith(
+      status: RolesManagementStatus.loading,
+      currentQuery: event.query,
+      currentScope: event.scope,
+      clearError: true,
+    ));
     try {
-      // PERBAIKAN DI SINI
-      final users = await _searchAdminUsers(event.query, event.scope);
-
-      // Logika ini bisa disederhanakan
       if (state.assignableRoles.isEmpty) {
-        final assignableRoles = await _getAssignableRoles();
+        final results = await Future.wait<dynamic>([
+          _searchAdminUsers(event.query, event.scope),
+          _getAssignableRoles(),
+        ]);
+        if (emit.isDone || isClosed) return;
         emit(state.copyWith(
           status: RolesManagementStatus.loaded,
-          users: users,
-          assignableRoles: assignableRoles,
+          users: results[0] as List<AdminUser>,
+          assignableRoles: results[1] as List<Role>,
         ));
       } else {
+        final users = await _searchAdminUsers(event.query, event.scope);
+        if (emit.isDone || isClosed) return;
         emit(state.copyWith(
           status: RolesManagementStatus.loaded,
           users: users,
         ));
       }
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: RolesManagementStatus.failure,
         errorMessage: e.toString(),
@@ -63,16 +76,19 @@ class RolesManagementBloc
 
   Future<void> _onLoadAllGroupedRoles(
       LoadAllGroupedRoles event, Emitter<RolesManagementState> emit) async {
-    // Tambahkan loading state agar UI bisa menampilkan progress indicator
-    emit(state.copyWith(status: RolesManagementStatus.loading));
+    if (state.allGroupedRoles.isNotEmpty) return;
+    emit(state.copyWith(isLoadingGroupedRoles: true, clearError: true));
     try {
       final groupedRoles = await _getAllRolesGrouped();
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
-        status: RolesManagementStatus.loaded,
-        allGroupedRoles: groupedRoles
+        isLoadingGroupedRoles: false,
+        allGroupedRoles: groupedRoles,
       ));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
+        isLoadingGroupedRoles: false,
         status: RolesManagementStatus.failure,
         errorMessage: e.toString(),
       ));
@@ -83,13 +99,15 @@ class RolesManagementBloc
       UpdateUserRolesSubmitted event, Emitter<RolesManagementState> emit) async {
     try {
       await _updateUserRoles(event.userId, event.roleIds);
-      
+      if (emit.isDone || isClosed) return;
+
       // Panggil callback untuk memicu refresh di UI lain
-      event.onSuccess(); 
-      
-      // Tetap muat ulang data di halaman ini juga
-      add(const SearchUsersChanged(''));
+      event.onSuccess();
+
+      // Muat ulang data dengan query & scope yang sedang aktif
+      add(SearchUsersChanged(state.currentQuery, scope: state.currentScope));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: RolesManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),

@@ -26,9 +26,15 @@ class FinalExamView extends StatefulWidget {
 class _FinalExamViewState extends State<FinalExamView>
     with WidgetsBindingObserver {
   Timer? _timer;
-  Duration _timeRemaining = const Duration(minutes: 30);
+  final ValueNotifier<Duration> _timeRemainingNotifier =
+      ValueNotifier<Duration>(const Duration(minutes: 30));
   bool _isSubmitted = false;
   final NoScreenshot _noScreenshot = NoScreenshot.instance;
+
+  bool get _isAlreadySubmittingOrSubmitted =>
+      _isSubmitted ||
+      widget.state.status == QuizStatus.submitting ||
+      widget.state.status == QuizStatus.submitted;
 
   @override
   void initState() {
@@ -41,6 +47,7 @@ class _FinalExamViewState extends State<FinalExamView>
   @override
   void dispose() {
     _timer?.cancel();
+    _timeRemainingNotifier.dispose();
     _releaseExamSecurity();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -49,19 +56,30 @@ class _FinalExamViewState extends State<FinalExamView>
   Future<void> _setupExamSecurity() async {
     try {
       await WakelockPlus.enable();
+      if (!mounted) {
+        await WakelockPlus.disable();
+        return;
+      }
+    } catch (_) {}
+    try {
       await _noScreenshot.screenshotOff();
+      if (!mounted) {
+        await _noScreenshot.screenshotOn();
+      }
     } catch (_) {}
   }
 
   Future<void> _releaseExamSecurity() async {
     try {
       await WakelockPlus.disable();
+    } catch (_) {}
+    try {
       await _noScreenshot.screenshotOn();
     } catch (_) {}
   }
 
   void _triggerAutoSubmit({bool allowPopIfEmpty = false}) {
-    if (_isSubmitted || !mounted) return;
+    if (_isAlreadySubmittingOrSubmitted || !mounted) return;
     if (allowPopIfEmpty && widget.state.selectedAnswers.isEmpty) {
       Navigator.of(context).pop();
       return;
@@ -75,7 +93,8 @@ class _FinalExamViewState extends State<FinalExamView>
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      if (!_isSubmitted && widget.state.selectedAnswers.isNotEmpty) {
+      if (!_isAlreadySubmittingOrSubmitted &&
+          widget.state.selectedAnswers.isNotEmpty) {
         _triggerAutoSubmit();
       }
     }
@@ -83,14 +102,13 @@ class _FinalExamViewState extends State<FinalExamView>
 
   void _startTimer() {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) {
+      if (!mounted || _isAlreadySubmittingOrSubmitted) {
         _timer?.cancel();
         return;
       }
-      if (_timeRemaining.inSeconds > 0) {
-        setState(() {
-          _timeRemaining -= const Duration(seconds: 1);
-        });
+      final current = _timeRemainingNotifier.value;
+      if (current.inSeconds > 0) {
+        _timeRemainingNotifier.value = current - const Duration(seconds: 1);
       } else {
         _timer?.cancel();
         _triggerAutoSubmit(allowPopIfEmpty: true);
@@ -142,7 +160,7 @@ class _FinalExamViewState extends State<FinalExamView>
         if (didPop) return;
 
         final bool? shouldExit = await showExitFinalExamDialog(context);
-        if (shouldExit == true && mounted && !_isSubmitted) {
+        if (shouldExit == true && mounted && !_isAlreadySubmittingOrSubmitted) {
           _triggerAutoSubmit(allowPopIfEmpty: true);
         }
       },
@@ -237,7 +255,7 @@ class _FinalExamViewState extends State<FinalExamView>
               ),
             ),
           ),
-          QuizBottomNavBar(state: widget.state, isFinalExam: true),
+          QuizBottomNavBar(state: widget.state),
         ],
       ),
     );
@@ -256,7 +274,9 @@ class _FinalExamViewState extends State<FinalExamView>
           IconButton(
             onPressed: () async {
               final bool? shouldExit = await showExitFinalExamDialog(context);
-              if (shouldExit == true && mounted && !_isSubmitted) {
+              if (shouldExit == true &&
+                  mounted &&
+                  !_isAlreadySubmittingOrSubmitted) {
                 _triggerAutoSubmit(allowPopIfEmpty: true);
               }
             },
@@ -330,9 +350,14 @@ class _FinalExamViewState extends State<FinalExamView>
         children: [
           const Icon(Icons.timer_outlined, size: 18, color: Colors.black54),
           const SizedBox(width: 8),
-          Text(
-            '${_formatDuration(_timeRemaining)} Waktu Tersisa',
-            style: const TextStyle(color: Colors.black54),
+          ValueListenableBuilder<Duration>(
+            valueListenable: _timeRemainingNotifier,
+            builder: (context, remaining, _) {
+              return Text(
+                '${_formatDuration(remaining)} Waktu Tersisa',
+                style: const TextStyle(color: Colors.black54),
+              );
+            },
           ),
         ],
       ),

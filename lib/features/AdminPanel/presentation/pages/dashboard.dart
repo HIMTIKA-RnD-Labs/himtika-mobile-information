@@ -41,14 +41,17 @@ class _DashboardState extends State<Dashboard> {
               if (state is AdminPanelLoaded) {
                 profileUrl = state.dashboardInfo.profilePictureUrl;
               }
+              final hasProfile = profileUrl != null && profileUrl.isNotEmpty;
               return Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: CircleAvatar(
                   radius: 18,
                   backgroundColor: Colors.white,
-                  backgroundImage:
-                      profileUrl != null ? NetworkImage(profileUrl) : null,
-                  child: profileUrl == null
+                  backgroundImage: hasProfile
+                      ? ResizeImage(NetworkImage(profileUrl), width: 108)
+                      : null,
+                  onBackgroundImageError: hasProfile ? (_, __) {} : null,
+                  child: !hasProfile
                       ? const Icon(Icons.account_circle,
                           size: 32, color: Colors.grey)
                       : null,
@@ -218,10 +221,19 @@ class _DashboardState extends State<Dashboard> {
               child: CircleAvatar(
                 radius: 50,
                 backgroundColor: Colors.grey.shade300,
-                backgroundImage: info.profilePictureUrl != null
-                    ? NetworkImage(info.profilePictureUrl!)
+                backgroundImage: (info.profilePictureUrl != null &&
+                        info.profilePictureUrl!.isNotEmpty)
+                    ? ResizeImage(
+                        NetworkImage(info.profilePictureUrl!),
+                        width: 240,
+                      )
                     : null,
-                child: info.profilePictureUrl == null
+                onBackgroundImageError: (info.profilePictureUrl != null &&
+                        info.profilePictureUrl!.isNotEmpty)
+                    ? (_, __) {}
+                    : null,
+                child: (info.profilePictureUrl == null ||
+                        info.profilePictureUrl!.isEmpty)
                     ? Icon(
                         Icons.account_circle_outlined,
                         size: 80,

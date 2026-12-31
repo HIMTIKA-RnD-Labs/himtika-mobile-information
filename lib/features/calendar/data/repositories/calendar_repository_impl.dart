@@ -25,11 +25,12 @@ class CalendarRepositoryImpl implements CalendarRepository {
 
   @override
   Future<List<WorkspaceWithMembers>> getMyWorkspacesWithMembers() async {
-    // Dapatkan siapa pengguna saat ini terlebih dahulu
-    final currentUser = await getCurrentUser();
-    
-    // Ambil data dari RPC
-    final data = await remoteDatasource.getMyWorkspacesWithMembers();
+    final results = await Future.wait<dynamic>([
+      getCurrentUser(),
+      remoteDatasource.getMyWorkspacesWithMembers(),
+    ]);
+    final currentUser = results[0] as User?;
+    final data = results[1] as List<Map<String, dynamic>>;
 
     return data.map((item) {
       final workspaceData = item['workspace'] as Map<String, dynamic>;

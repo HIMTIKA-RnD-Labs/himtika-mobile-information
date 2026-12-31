@@ -3,11 +3,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:himtika_mobile_information/core/injection_container.dart';
 import '../bloc/invitation/invitation_bloc.dart';
 import '../../domain/entities/invitation.dart';
 
 class NotificationPage extends StatelessWidget {
   const NotificationPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    InvitationBloc? existingBloc;
+    try {
+      existingBloc = context.read<InvitationBloc>();
+    } catch (_) {
+      existingBloc = null;
+    }
+
+    if (existingBloc != null) {
+      return const _NotificationPageView();
+    }
+
+    return BlocProvider(
+      create: (_) => sl<InvitationBloc>()..add(const LoadMyInvitations()),
+      child: const _NotificationPageView(),
+    );
+  }
+}
+
+class _NotificationPageView extends StatelessWidget {
+  const _NotificationPageView();
 
   @override
   Widget build(BuildContext context) {

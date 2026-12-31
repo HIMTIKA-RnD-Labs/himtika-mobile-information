@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/create_hicode_category.dart';
@@ -27,10 +28,10 @@ class CategoryManagementBloc
         _updateCategory = updateCategory,
         _deleteCategory = deleteCategory,
         super(const CategoryManagementState()) {
-    on<LoadCategories>(_onLoadCategories);
-    on<AddCategorySubmitted>(_onAddCategory);
-    on<UpdateCategorySubmitted>(_onUpdateCategory);
-    on<DeleteCategoryPressed>(_onDeleteCategory);
+    on<LoadCategories>(_onLoadCategories, transformer: restartable());
+    on<AddCategorySubmitted>(_onAddCategory, transformer: sequential());
+    on<UpdateCategorySubmitted>(_onUpdateCategory, transformer: sequential());
+    on<DeleteCategoryPressed>(_onDeleteCategory, transformer: sequential());
   }
 
   Future<void> _onLoadCategories(

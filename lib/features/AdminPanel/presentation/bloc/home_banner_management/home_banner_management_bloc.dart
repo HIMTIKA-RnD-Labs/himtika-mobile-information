@@ -184,10 +184,9 @@ class HomeBannerManagementBloc
 
     try {
       await repository.reorderBanners(updatedOrderList);
-      final refreshed = await repository.getBanners();
       emit(state.copyWith(
         status: HomeBannerManagementStatus.loaded,
-        banners: refreshed,
+        banners: updatedOrderList,
         successMessage: 'Urutan banner diperbarui.',
       ));
     } catch (e) {

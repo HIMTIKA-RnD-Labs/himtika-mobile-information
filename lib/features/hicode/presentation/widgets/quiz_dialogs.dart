@@ -40,7 +40,7 @@ void showQuizResultDialog({
             Navigator.of(context).pop();
             Navigator.of(context)
               ..pop()
-              ..pop();
+              ..pop(true);
           },
         ),
       ];

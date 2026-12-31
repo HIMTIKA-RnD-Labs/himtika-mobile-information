@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_question.dart';
@@ -45,17 +46,20 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
         _getAllAdminMaterialsMap = getAllAdminMaterialsMap,
         _getHiCodeCategories = getHiCodeCategories,
         super(const QuestionBankState()) {
-    on<LoadAdminQuestions>(_onLoadAdminQuestions);
+    on<LoadAdminQuestions>(_onLoadAdminQuestions, transformer: restartable());
     on<FilterChanged>(_onFilterChanged);
     on<CategoryFilterChanged>(_onCategoryFilterChanged);
     on<MaterialFilterChanged>(_onMaterialFilterChanged);
     on<ChapterFilterChanged>(_onChapterFilterChanged);
 
-    on<AddQuestionSubmitted>(_onAddQuestionSubmitted);
-    on<LoadDropdownData>(_onLoadDropdownData);
-    on<EditQuestionSubmitted>(_onEditQuestionSubmitted);
-    on<DeleteQuestionPressed>(_onDeleteQuestionPressed);
-    on<FetchQuestionDetailsForEdit>(_onFetchQuestionDetailsForEdit);
+    on<AddQuestionSubmitted>(_onAddQuestionSubmitted, transformer: sequential());
+    on<LoadDropdownData>(_onLoadDropdownData, transformer: droppable());
+    on<EditQuestionSubmitted>(_onEditQuestionSubmitted, transformer: sequential());
+    on<DeleteQuestionPressed>(_onDeleteQuestionPressed, transformer: sequential());
+    on<FetchQuestionDetailsForEdit>(
+      _onFetchQuestionDetailsForEdit,
+      transformer: sequential(),
+    );
   }
 
   Future<void> _onLoadAdminQuestions(
@@ -91,9 +95,7 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
     emit(state.copyWith(status: QuestionBankStatus.loading, clearError: true));
 
     try {
-      if (state.chaptersMap.isEmpty ||
-          state.materialsMap.isEmpty ||
-          state.categoriesMap.isEmpty) {
+      if (!state.hasLoadedDropdowns) {
         add(const LoadDropdownData());
       }
 
@@ -102,12 +104,14 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
         relatedId: relatedIdToUse,
         categoryId: rpcCategoryId,
       );
+      if (emit.isDone || isClosed) return;
 
       emit(state.copyWith(
         status: QuestionBankStatus.success,
         questions: questions,
       ));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: QuestionBankStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
@@ -179,13 +183,16 @@ class QuestionBankBloc extends Bloc<QuestionBankEvent, QuestionBankState> {
       final categoriesMap = {
         for (final cat in categoriesList) cat.id: cat.name,
       };
+      if (emit.isDone || isClosed) return;
 
       emit(state.copyWith(
         chaptersMap: chaptersMap,
         materialsMap: materialsMap,
         categoriesMap: categoriesMap,
+        hasLoadedDropdowns: true,
       ));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: QuestionBankStatus.failure,
         errorMessage: 'Gagal memuat data bidang/materi/chapter: $e',

@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path/path.dart' as p;
-import 'package:himtika_mobile_information/core/theme/app_colors.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/question_option_input.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/question_bank/question_bank_bloc.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
@@ -81,13 +80,10 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
     );
 
     if (result != null) {
-      final file = File(outPath)..writeAsBytesSync(result);
-      print('Original path: $filePath');
-      print('Compressed path: $outPath');
-      print('Compressed size: ${file.lengthSync()} bytes');
+      final file = File(outPath);
+      await file.writeAsBytes(result);
       return file;
     }
-    print('Compression failed');
     return null;
   }
 
@@ -96,18 +92,21 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
     if (_isUploading) return; // Jangan izinkan pilih gambar saat sedang upload
     final XFile? pickedFile =
         await _picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
+    if (pickedFile != null && mounted) {
       final fileSize = await pickedFile.length();
+      if (!mounted) return;
       const maxSizeInBytes = 5 * 1024 * 1024; // 5 MB
       if (fileSize > maxSizeInBytes) {
-        if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Gagal: Ukuran gambar melebihi 5 MB.'), backgroundColor: Colors.red),
-            );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal: Ukuran gambar melebihi 5 MB.'),
+            backgroundColor: Colors.red,
+          ),
+        );
         return; // Hentikan fungsi jika file terlalu besar
       }
       File? compressedFile = await compressImage(pickedFile);
+      if (!mounted) return;
       if (compressedFile != null) {
         setState(() {
           if (optionIndex == null) {
@@ -121,11 +120,9 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
           }
         });
       } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Gagal mengompres gambar.'),
-              backgroundColor: Colors.orange));
-        }
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Gagal mengompres gambar.'),
+            backgroundColor: Colors.orange));
       }
     }
   }
@@ -180,6 +177,30 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
       setState(() {
         _optionControllers[index].dispose(); // Hapus controller
         _optionControllers.removeAt(index);
+
+        final reindexedFiles = <int, File?>{};
+        for (final entry in _optionImageFiles.entries) {
+          if (entry.key < index) {
+            reindexedFiles[entry.key] = entry.value;
+          } else if (entry.key > index) {
+            reindexedFiles[entry.key - 1] = entry.value;
+          }
+        }
+        _optionImageFiles
+          ..clear()
+          ..addAll(reindexedFiles);
+
+        final reindexedUrls = <int, String?>{};
+        for (final entry in _optionImageUrls.entries) {
+          if (entry.key < index) {
+            reindexedUrls[entry.key] = entry.value;
+          } else if (entry.key > index) {
+            reindexedUrls[entry.key - 1] = entry.value;
+          }
+        }
+        _optionImageUrls
+          ..clear()
+          ..addAll(reindexedUrls);
       });
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -213,53 +234,54 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
     setState(() => _isUploading = true); // Tampilkan loading indicator
 
     try {
-      final uploadUseCase = sl<UploadHicodeImage>(); // Dapatkan use case upload
+      final uploadUseCase = sl<UploadHicodeImage>();
 
-      // 2. Upload/Persiapkan URL Gambar Soal
-      String? finalQuestionImageUrl; // Add dialog starts with null
-      if (_questionImageFile != null) {
-        print("Uploading question image...");
-        finalQuestionImageUrl = await uploadUseCase(_questionImageFile!, 'soal');
-        print("Question image uploaded: $finalQuestionImageUrl");
-      }
-      // Jika tidak ada file baru DAN tidak ada URL lama, finalQuestionImageUrl akan jadi null (sesuai harapan)
+      // Upload gambar soal dan gambar opsi secara paralel
+      final questionUploadFuture = _questionImageFile != null
+          ? uploadUseCase(_questionImageFile!, 'soal')
+          : Future<String?>.value(null);
 
-      // 3. Upload/Persiapkan URL Gambar Opsi & Buat List Opsi Final
-      final List<QuestionOptionInput> finalOptions = [];
-    for (int i = 0; i < _optionControllers.length; i++) {
-      String? finalOptionImageUrl; // Add dialog starts with null
-      if (_optionImageFiles.containsKey(i) && _optionImageFiles[i] != null) {
-        print("Uploading option image for index $i...");
-        finalOptionImageUrl = await uploadUseCase(_optionImageFiles[i]!, 'opsi');
-        print("Option image uploaded: $finalOptionImageUrl");
-      }
-      finalOptions.add(QuestionOptionInput(
-        optionText: _optionControllers[i].text.trim(),
-        isCorrect: i == _correctOptionIndex,
-        imageUrl: finalOptionImageUrl,
-      ));
-    }
+      final optionUploadFutures = List<Future<String?>>.generate(
+        _optionControllers.length,
+        (i) {
+          final file = _optionImageFiles[i];
+          if (file != null) {
+            return uploadUseCase(file, 'opsi');
+          }
+          return Future<String?>.value(null);
+        },
+      );
 
-      // 4. Tentukan finalRelatedId (Chapter / Materi / Bidang untuk OVERALL_EXAM)
+      final results = await Future.wait<String?>([
+        questionUploadFuture,
+        ...optionUploadFutures,
+      ]);
+      if (!mounted) return;
+
+      final String? finalQuestionImageUrl = results[0];
+      final List<QuestionOptionInput> finalOptions = [
+        for (int i = 0; i < _optionControllers.length; i++)
+          QuestionOptionInput(
+            optionText: _optionControllers[i].text.trim(),
+            isCorrect: i == _correctOptionIndex,
+            imageUrl: results[i + 1],
+          ),
+      ];
+
       final finalRelatedId = _selectedRelatedId!;
-
-      // 5. Kirim Event BLoC (Add atau Edit)
       final bloc = context.read<QuestionBankBloc>();
 
-      print("Dispatching AddQuestionSubmitted");
       bloc.add(AddQuestionSubmitted(
-            relatedId: finalRelatedId,
-            questionType: _selectedQuestionType!,
-            difficulty: _selectedDifficulty!,
-            questionText: _questionTextController.text.trim(),
-            imageUrl: finalQuestionImageUrl,
-            options: finalOptions,
-          ));
+        relatedId: finalRelatedId,
+        questionType: _selectedQuestionType!,
+        difficulty: _selectedDifficulty!,
+        questionText: _questionTextController.text.trim(),
+        imageUrl: finalQuestionImageUrl,
+        options: finalOptions,
+      ));
 
-      if (mounted) Navigator.of(context).pop(); // Tutup dialog jika berhasil
+      Navigator.of(context).pop();
     } catch (e) {
-      // Tangani error upload/submit
-      print("Error during save: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -269,7 +291,6 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
         );
       }
     } finally {
-      // Pastikan loading dihentikan meskipun error
       if (mounted) setState(() => _isUploading = false);
     }
   }
@@ -321,8 +342,9 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
               // (Logika dropdown kondisional tetap sama seperti sebelumnya)
               if (_selectedQuestionType == 'QUIZ')
                 DropdownButtonFormField<String>(
-                  /* ... Dropdown Chapter ... */
-                  value: _selectedRelatedId,
+                  value: chaptersMap.containsKey(_selectedRelatedId)
+                      ? _selectedRelatedId
+                      : null,
                   hint: const Text('Pilih Chapter Terkait'),
                   items: chaptersMap.isEmpty
                       ? [
@@ -347,8 +369,9 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
                 )
               else if (_selectedQuestionType == 'FINAL_PRACTICE')
                 DropdownButtonFormField<String>(
-                  /* ... Dropdown Materi ... */
-                  value: _selectedRelatedId,
+                  value: materialsMap.containsKey(_selectedRelatedId)
+                      ? _selectedRelatedId
+                      : null,
                   hint: const Text('Pilih Materi Terkait'),
                   items: materialsMap.isEmpty
                       ? [
@@ -446,12 +469,17 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
                   children: [
                     // Tampilkan preview gambar
                     if (_questionImageFile != null)
-                      Image.file(_questionImageFile!, fit: BoxFit.contain)
+                      Image.file(
+                        _questionImageFile!,
+                        fit: BoxFit.contain,
+                        cacheHeight: 360,
+                      )
                     else if (_existingQuestionImageUrl != null &&
                         _existingQuestionImageUrl!.isNotEmpty)
                       Image.network(
                         _existingQuestionImageUrl!,
                         fit: BoxFit.contain,
+                        cacheHeight: 360,
                         loadingBuilder: (context, child, loadingProgress) =>
                             loadingProgress == null
                                 ? child
@@ -581,12 +609,16 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
                                     alignment: Alignment.center,
                                     children: [
                                       if (hasNewImage)
-                                        Image.file(_optionImageFiles[index]!,
-                                            fit: BoxFit.contain)
+                                        Image.file(
+                                          _optionImageFiles[index]!,
+                                          fit: BoxFit.contain,
+                                          cacheHeight: 240,
+                                        )
                                       else if (hasExistingImage)
                                         Image.network(
                                           _optionImageUrls[index]!,
                                           fit: BoxFit.contain,
+                                          cacheHeight: 240,
                                           loadingBuilder: (context, child,
                                                   loadingProgress) =>
                                               loadingProgress == null
@@ -700,15 +732,15 @@ class _AddQuestionDialogState extends State<AddQuestionDialog> {
           20.0, 0.0, 20.0, 16.0), // Atur padding actions
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _isUploading ? null : () => Navigator.of(context).pop(),
             child: const Text('Batal')),
         BlocBuilder<QuestionBankBloc, QuestionBankState>(
           builder: (context, state) {
+            final isBusy =
+                _isUploading || state.status == QuestionBankStatus.submitting;
             return ElevatedButton(
-              onPressed: state.status == QuestionBankStatus.submitting
-                  ? null
-                  : _onSavePressed,
-              child: state.status == QuestionBankStatus.submitting
+              onPressed: isBusy ? null : _onSavePressed,
+              child: isBusy
                   ? const SizedBox(
                       width: 20,
                       height: 20,

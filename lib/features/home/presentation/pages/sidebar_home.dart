@@ -6,6 +6,7 @@ import 'package:himtika_mobile_information/features/auth/application/auth_contro
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_bloc.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_event.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_state.dart';
+import 'package:himtika_mobile_information/features/profile/presentation/pages/profile_screen.dart';
 
 class SidebarHome extends StatelessWidget {
   const SidebarHome({super.key});
@@ -32,15 +33,18 @@ class SidebarHome extends StatelessWidget {
                         title: const Text('Profil',
                             style: TextStyle(color: Colors.black)),
                         onTap: () {
+                          final homeBloc = context.read<HomeBloc>();
                           Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Halaman Profil sedang dalam pengembangan.',
-                              ),
-                              duration: Duration(seconds: 2),
+                          Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ProfileScreen(),
                             ),
-                          );
+                          ).then((profileUpdated) {
+                            if (profileUpdated == true && !homeBloc.isClosed) {
+                              homeBloc.add(const LoadHomeData());
+                            }
+                          });
                         },
                       ),
                       // Tombol Admin Kondisional

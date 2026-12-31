@@ -6,17 +6,14 @@ import '../../domain/repositories/home_repository.dart';
 import '../datasources/home_remote_datasource.dart';
 import '../models/division_model.dart';
 import '../models/home_banner_model.dart';
-import 'package:himtika_mobile_information/features/himtika/domain/repositories/himtika_repository.dart';
 import 'package:himtika_mobile_information/features/himtika/data/datasources/himtika_default_structure.dart';
 
 class HomeRepositoryImpl implements HomeRepository {
   final HomeRemoteDatasource remoteDatasource;
-  final HimtikaRepository? himtikaRepository;
   final HiCodeResumeStorage resumeStorage;
 
   HomeRepositoryImpl({
     required this.remoteDatasource,
-    this.himtikaRepository,
     HiCodeResumeStorage? resumeStorage,
   }) : resumeStorage = resumeStorage ?? HiCodeResumeStorage();
 

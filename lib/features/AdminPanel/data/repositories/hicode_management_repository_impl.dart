@@ -32,14 +32,21 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
     if (iconFile != null) {
       iconUrl = await remoteDatasource.uploadIcon(iconFile: iconFile);
     }
-    await remoteDatasource.createCategory(
-      name: name,
-      iconUrl: iconUrl,
-      description: description,
-      borderColor: borderColor,
-      shortName: shortName,
-      order: order,
-    );
+    try {
+      await remoteDatasource.createCategory(
+        name: name,
+        iconUrl: iconUrl,
+        description: description,
+        borderColor: borderColor,
+        shortName: shortName,
+        order: order,
+      );
+    } catch (_) {
+      if (iconUrl.isNotEmpty) {
+        await remoteDatasource.deleteStorageAssetIfOwned(iconUrl);
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -56,15 +63,22 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
     if (iconFile != null) {
       newIconUrl = await remoteDatasource.uploadIcon(iconFile: iconFile);
     }
-    await remoteDatasource.updateCategory(
-      id: id,
-      name: name,
-      iconUrl: newIconUrl,
-      description: description,
-      borderColor: borderColor,
-      shortName: shortName,
-      order: order,
-    );
+    try {
+      await remoteDatasource.updateCategory(
+        id: id,
+        name: name,
+        iconUrl: newIconUrl,
+        description: description,
+        borderColor: borderColor,
+        shortName: shortName,
+        order: order,
+      );
+    } catch (_) {
+      if (newIconUrl != null && newIconUrl.isNotEmpty) {
+        await remoteDatasource.deleteStorageAssetIfOwned(newIconUrl);
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -96,14 +110,21 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
         imageFile: imageFile,
       );
     }
-    await remoteDatasource.createMaterial(
-      categoryId: categoryId,
-      title: title,
-      description: description,
-      imageUrl: imageUrl,
-      borderColor: borderColor,
-      order: order,
-    );
+    try {
+      await remoteDatasource.createMaterial(
+        categoryId: categoryId,
+        title: title,
+        description: description,
+        imageUrl: imageUrl,
+        borderColor: borderColor,
+        order: order,
+      );
+    } catch (_) {
+      if (imageUrl.isNotEmpty) {
+        await remoteDatasource.deleteStorageAssetIfOwned(imageUrl);
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -122,15 +143,22 @@ class HiCodeManagementRepositoryImpl implements HiCodeManagementRepository {
         imageFile: imageFile,
       );
     }
-    await remoteDatasource.updateMaterial(
-      id: id,
-      categoryId: categoryId,
-      title: title,
-      description: description,
-      imageUrl: newImageUrl,
-      borderColor: borderColor,
-      order: order,
-    );
+    try {
+      await remoteDatasource.updateMaterial(
+        id: id,
+        categoryId: categoryId,
+        title: title,
+        description: description,
+        imageUrl: newImageUrl,
+        borderColor: borderColor,
+        order: order,
+      );
+    } catch (_) {
+      if (newImageUrl != null && newImageUrl.isNotEmpty) {
+        await remoteDatasource.deleteStorageAssetIfOwned(newImageUrl);
+      }
+      rethrow;
+    }
   }
 
   @override

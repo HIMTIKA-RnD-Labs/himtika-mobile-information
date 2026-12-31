@@ -39,7 +39,14 @@ class CreateEventSubmitted extends EventEvent {
   });
   
   @override
-  List<Object?> get props => [workspaceId, title, description, startTime, endTime];
+  List<Object?> get props => [
+        workspaceId,
+        title,
+        description,
+        startTime,
+        endTime,
+        reminderMinutesBefore,
+      ];
 }
 
 // Event BARU untuk membuat event berulang
@@ -63,6 +70,18 @@ class CreateRecurringEventSubmitted extends EventEvent {
     required this.untilDate,
     this.reminderMinutesBefore,
   });
+
+  @override
+  List<Object?> get props => [
+        workspaceId,
+        title,
+        description,
+        startTime,
+        endTime,
+        byDay,
+        untilDate,
+        reminderMinutesBefore,
+      ];
 }
 
 class UpdateEventSubmitted extends EventEvent {

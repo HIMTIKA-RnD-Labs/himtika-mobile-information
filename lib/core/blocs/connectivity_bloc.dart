@@ -22,37 +22,49 @@ class ConnectivityChanged extends ConnectivityEvent {
 // --- STATE ---
 class ConnectivityState extends Equatable {
   final ConnectivityResult result;
-  const ConnectivityState(this.result);
-  
+  final bool hasChecked;
+
+  const ConnectivityState(this.result, {this.hasChecked = false});
+
   bool get isOnline => result != ConnectivityResult.none;
 
   @override
-  List<Object> get props => [result];
+  List<Object> get props => [result, hasChecked];
 }
 
 // --- BLOC ---
 class ConnectivityBloc extends Bloc<ConnectivityEvent, ConnectivityState> {
-  StreamSubscription? _connectivitySubscription;
+  StreamSubscription<ConnectivityResult>? _connectivitySubscription;
 
-  ConnectivityBloc() : super(const ConnectivityState(ConnectivityResult.none)) {
+  ConnectivityBloc()
+      : super(const ConnectivityState(ConnectivityResult.none, hasChecked: false)) {
     on<StartListening>(_onStartListening);
     on<ConnectivityChanged>(_onConnectivityChanged);
   }
 
   void _onStartListening(StartListening event, Emitter<ConnectivityState> emit) {
     _connectivitySubscription?.cancel();
-    // Cek status awal saat mulai mendengarkan
     Connectivity().checkConnectivity().then((initialResult) {
-      add(ConnectivityChanged(initialResult));
-    });
-    // Dengarkan perubahan
-    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((result) {
-      add(ConnectivityChanged(result));
-    });
+      if (!isClosed) {
+        add(ConnectivityChanged(initialResult));
+      }
+    }).catchError((_) {});
+
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
+      (result) {
+        if (!isClosed) {
+          add(ConnectivityChanged(result));
+        }
+      },
+      onError: (_) {},
+    );
   }
 
-  void _onConnectivityChanged(ConnectivityChanged event, Emitter<ConnectivityState> emit) {
-    emit(ConnectivityState(event.result));
+  void _onConnectivityChanged(
+    ConnectivityChanged event,
+    Emitter<ConnectivityState> emit,
+  ) {
+    emit(ConnectivityState(event.result, hasChecked: true));
   }
 
   @override

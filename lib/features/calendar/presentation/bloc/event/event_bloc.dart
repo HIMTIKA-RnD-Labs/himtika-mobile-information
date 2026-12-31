@@ -38,10 +38,10 @@ class EventBloc extends Bloc<EventEvent, EventState> {
       _onLoadEventsInRange,
       transformer: restartable(),
     );
-    on<CreateEventSubmitted>(_onCreateEventSubmitted);
-    on<CreateRecurringEventSubmitted>(_onCreateRecurringEvent);
-    on<UpdateEventSubmitted>(_onUpdateEventSubmitted);
-    on<DeleteEventPressed>(_onDeleteEventPressed);
+    on<CreateEventSubmitted>(_onCreateEventSubmitted, transformer: sequential());
+    on<CreateRecurringEventSubmitted>(_onCreateRecurringEvent, transformer: sequential());
+    on<UpdateEventSubmitted>(_onUpdateEventSubmitted, transformer: sequential());
+    on<DeleteEventPressed>(_onDeleteEventPressed, transformer: sequential());
   }
 
   Future<void> _onLoadEventsInRange(
@@ -53,27 +53,28 @@ class EventBloc extends Bloc<EventEvent, EventState> {
       _lastLoadedStartDate = event.startDate;
       _lastLoadedEndDate = event.endDate;
       final events = await _getEvents(event.workspaceId, event.startDate, event.endDate);
-      if (emit.isDone) return;
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: EventStatus.loaded,
         events: events,
       ));
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = "Gagal memuat jadwal.";
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
       }
       emit(state.copyWith(
         status: EventStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
 
   void _refreshEvents(String workspaceId) {
+    if (isClosed) return;
     if (_lastLoadedStartDate != null && _lastLoadedEndDate != null) {
       add(LoadEventsInRange(
         workspaceId: workspaceId,
@@ -96,11 +97,11 @@ class EventBloc extends Bloc<EventEvent, EventState> {
         endTime: event.endTime,
         reminderMinutesBefore: event.reminderMinutesBefore,
       );
+      if (emit.isDone || isClosed) return;
       _refreshEvents(event.workspaceId);
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
@@ -109,7 +110,8 @@ class EventBloc extends Bloc<EventEvent, EventState> {
       }
       emit(state.copyWith(
         status: EventStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
@@ -129,11 +131,11 @@ class EventBloc extends Bloc<EventEvent, EventState> {
         untilDate: event.untilDate,
         reminderMinutesBefore: event.reminderMinutesBefore,
       );
+      if (emit.isDone || isClosed) return;
       _refreshEvents(event.workspaceId);
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
@@ -142,7 +144,8 @@ class EventBloc extends Bloc<EventEvent, EventState> {
       }
       emit(state.copyWith(
         status: EventStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
@@ -153,11 +156,11 @@ class EventBloc extends Bloc<EventEvent, EventState> {
   ) async {
     try {
       await _updateEvent(event.event);
+      if (emit.isDone || isClosed) return;
       _refreshEvents(event.event.workspaceId);
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = e.toString().replaceFirst('Exception: ', '');
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
@@ -166,7 +169,8 @@ class EventBloc extends Bloc<EventEvent, EventState> {
       }
       emit(state.copyWith(
         status: EventStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }
@@ -177,18 +181,19 @@ class EventBloc extends Bloc<EventEvent, EventState> {
   ) async {
     try {
       await _deleteEvent(event.eventId);
+      if (emit.isDone || isClosed) return;
       _refreshEvents(event.workspaceId);
-    } catch (e, stackTrace) { // <-- UBAH
-      // 1. Log Licik
+    } catch (e, stackTrace) {
+      if (emit.isDone || isClosed) return;
       Sentry.captureException(e, stackTrace: stackTrace);
-      // 2. Pesan Profesional
       String message = "Gagal menghapus event.";
       if (e.toString().toLowerCase().contains('socket')) {
         message = "Koneksi gagal. Periksa internet Anda.";
       }
       emit(state.copyWith(
         status: EventStatus.failure,
-        errorMessage: message, // <-- Pesan profesional
+        errorMessage: message,
+        errorNonce: state.errorNonce + 1,
       ));
     }
   }

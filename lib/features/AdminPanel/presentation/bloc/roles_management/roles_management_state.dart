@@ -8,14 +8,20 @@ class RolesManagementState extends Equatable {
   final RolesManagementStatus status;
   final List<AdminUser> users;
   final List<Role> assignableRoles; // Untuk HIMA Roles
-  final Map<String, List<Role>> allGroupedRoles; // <-- TAMBAHKAN INI (Untuk General Roles)
+  final Map<String, List<Role>> allGroupedRoles; // Untuk General Roles
+  final bool isLoadingGroupedRoles;
+  final String currentQuery;
+  final String currentScope;
   final String? errorMessage;
 
   const RolesManagementState({
     this.status = RolesManagementStatus.initial,
     this.users = const [],
     this.assignableRoles = const [],
-    this.allGroupedRoles = const {}, // <-- TAMBAHKAN INI
+    this.allGroupedRoles = const {},
+    this.isLoadingGroupedRoles = false,
+    this.currentQuery = '',
+    this.currentScope = 'HIMA',
     this.errorMessage,
   });
 
@@ -23,18 +29,35 @@ class RolesManagementState extends Equatable {
     RolesManagementStatus? status,
     List<AdminUser>? users,
     List<Role>? assignableRoles,
-    Map<String, List<Role>>? allGroupedRoles, // <-- TAMBAHKAN INI
+    Map<String, List<Role>>? allGroupedRoles,
+    bool? isLoadingGroupedRoles,
+    String? currentQuery,
+    String? currentScope,
     String? errorMessage,
+    bool clearError = false,
   }) {
     return RolesManagementState(
       status: status ?? this.status,
       users: users ?? this.users,
       assignableRoles: assignableRoles ?? this.assignableRoles,
-      allGroupedRoles: allGroupedRoles ?? this.allGroupedRoles, // <-- TAMBAHKAN INI
-      errorMessage: errorMessage ?? this.errorMessage,
+      allGroupedRoles: allGroupedRoles ?? this.allGroupedRoles,
+      isLoadingGroupedRoles:
+          isLoadingGroupedRoles ?? this.isLoadingGroupedRoles,
+      currentQuery: currentQuery ?? this.currentQuery,
+      currentScope: currentScope ?? this.currentScope,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 
   @override
-  List<Object?> get props => [status, users, assignableRoles, allGroupedRoles, errorMessage];
+  List<Object?> get props => [
+        status,
+        users,
+        assignableRoles,
+        allGroupedRoles,
+        isLoadingGroupedRoles,
+        currentQuery,
+        currentScope,
+        errorMessage,
+      ];
 }

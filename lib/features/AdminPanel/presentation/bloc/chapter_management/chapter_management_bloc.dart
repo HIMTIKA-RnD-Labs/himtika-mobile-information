@@ -30,10 +30,10 @@ class ChapterManagementBloc extends Bloc<ChapterManagementEvent, ChapterManageme
         _deleteChapter = deleteChapter,
         _reorderChapters = reorderChapters,
         super(const ChapterManagementState()) {
-    on<LoadChapters>(_onLoadChapters);
-    on<AddChapterSubmitted>(_onAddChapter);
-    on<UpdateChapterSubmitted>(_onUpdateChapter);
-    on<DeleteChapterPressed>(_onDeleteChapter);
+    on<LoadChapters>(_onLoadChapters, transformer: restartable());
+    on<AddChapterSubmitted>(_onAddChapter, transformer: sequential());
+    on<UpdateChapterSubmitted>(_onUpdateChapter, transformer: sequential());
+    on<DeleteChapterPressed>(_onDeleteChapter, transformer: sequential());
     on<ReorderChapters>(_onReorderChapters, transformer: sequential());
   }
 
@@ -44,12 +44,14 @@ class ChapterManagementBloc extends Bloc<ChapterManagementEvent, ChapterManageme
     emit(state.copyWith(status: ChapterManagementStatus.loading));
     try {
       final chapters = await _getChaptersByMaterial(event.materialId);
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: ChapterManagementStatus.success,
         chapters: chapters,
         currentMaterialId: event.materialId,
       ));
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: ChapterManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
@@ -139,12 +141,19 @@ class ChapterManagementBloc extends Bloc<ChapterManagementEvent, ChapterManageme
     emit(state.copyWith(status: ChapterManagementStatus.loading));
     try {
       await _deleteChapter(id: event.id);
-      add(LoadChapters(state.currentMaterialId!));
+      if (emit.isDone || isClosed) return;
+      if (state.currentMaterialId != null) {
+        add(LoadChapters(state.currentMaterialId!));
+      } else {
+        emit(state.copyWith(status: ChapterManagementStatus.success));
+      }
     } catch (e) {
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: ChapterManagementStatus.failure,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
       ));
+      emit(state.copyWith(status: ChapterManagementStatus.success));
     }
   }
 
@@ -152,50 +161,51 @@ class ChapterManagementBloc extends Bloc<ChapterManagementEvent, ChapterManageme
     ReorderChapters event,
     Emitter<ChapterManagementState> emit,
   ) async {
-    // 1. Buat salinan list dari state saat ini
+    if (event.oldIndex < 0 || event.oldIndex >= state.chapters.length) return;
+    // 1. Simpan snapshot sebelum drag untuk rollback jika server gagal
+    final List<HiCodeChapter> previousChapters = List.from(state.chapters);
     final List<HiCodeChapter> reorderedChapters = List.from(state.chapters);
-    
+
     // 2. Lakukan logika pemindahan
     int newIndex = event.newIndex;
     if (event.oldIndex < newIndex) {
       newIndex -= 1;
     }
+    if (newIndex < 0 || newIndex >= reorderedChapters.length) return;
     final HiCodeChapter item = reorderedChapters.removeAt(event.oldIndex);
     reorderedChapters.insert(newIndex, item);
 
     // 3. EMIT UI BARU (Optimistic Update)
-    // UI sekarang akan SINKRON dengan apa yang dilihat user
     emit(state.copyWith(
-      status: ChapterManagementStatus.success, 
-      chapters: reorderedChapters
+      status: ChapterManagementStatus.success,
+      chapters: reorderedChapters,
     ));
 
     // 4. Siapkan panggilan Server
-    final List<String> sortedChapterIds = reorderedChapters.map((c) => c.id).toList();
+    final List<String> sortedChapterIds =
+        reorderedChapters.map((c) => c.id).toList();
 
     // 5. PANGGIL SERVER (di Latar Belakang)
     try {
       await _reorderChapters(event.materialId, sortedChapterIds);
-      
-      // 6. SUKSES: Muat ulang data dari server SECARA DIAM-DIAM
-      // Ini akan mengambil chapter list dengan 'order' yang sudah benar
-      // dan memperbarui state tanpa loading
+      if (emit.isDone || isClosed) return;
+
       final chaptersFromDb = await _getChaptersByMaterial(event.materialId);
+      if (emit.isDone || isClosed) return;
       emit(state.copyWith(
         status: ChapterManagementStatus.success,
-        chapters: chaptersFromDb, // Perbarui state dengan data DB yang akurat
+        chapters: chaptersFromDb,
       ));
-
     } catch (e) {
-      // 7. GAGAL: Tampilkan error dan kembalikan ke state SEBELUM drag
+      if (emit.isDone || isClosed) return;
+      // 7. GAGAL: Tampilkan error dan kembalikan ke snapshot SEBELUM drag
       final errorMessage = e.toString().replaceFirst('Exception: ', '');
       emit(state.copyWith(
-        status: ChapterManagementStatus.failure, 
+        status: ChapterManagementStatus.failure,
         errorMessage: errorMessage,
-        chapters: state.chapters // Kembalikan ke list lama
+        chapters: previousChapters,
       ));
-      // Muat ulang data lama untuk keamanan
-      add(LoadChapters(event.materialId));
+      emit(state.copyWith(status: ChapterManagementStatus.success));
     }
   }
 }

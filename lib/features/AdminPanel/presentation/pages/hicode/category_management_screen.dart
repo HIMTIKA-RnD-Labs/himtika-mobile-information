@@ -495,7 +495,11 @@ class _ModifyCategoryDialogState extends State<_ModifyCategoryDialog> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(13),
                     child: _selectedIconFile != null
-                        ? Image.file(_selectedIconFile!, fit: BoxFit.cover)
+                        ? Image.file(
+                            _selectedIconFile!,
+                            fit: BoxFit.cover,
+                            cacheWidth: 288,
+                          )
                         : HiCodeCategoryIconBox(
                             categoryName: _nameController.text.isNotEmpty
                                 ? _nameController.text

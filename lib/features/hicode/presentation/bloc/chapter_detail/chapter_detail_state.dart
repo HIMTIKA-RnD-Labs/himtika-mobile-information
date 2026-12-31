@@ -41,6 +41,7 @@ class MaterialDetailState extends Equatable {
     List<HiCodeChapter>? chapters,
     String? searchQuery,
     String? errorMessage,
+    bool clearError = false,
     String? finalPracticeStatus,
     int? finalPracticeQuestionCount,
   }) {
@@ -51,7 +52,7 @@ class MaterialDetailState extends Equatable {
       materialIconPath: materialIconPath ?? this.materialIconPath,
       chapters: chapters ?? this.chapters,
       searchQuery: searchQuery ?? this.searchQuery,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       finalPracticeStatus: finalPracticeStatus ?? this.finalPracticeStatus,
       finalPracticeQuestionCount:
           finalPracticeQuestionCount ?? this.finalPracticeQuestionCount,

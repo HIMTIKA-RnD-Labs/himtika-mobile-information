@@ -51,7 +51,10 @@ class MaterialManagementScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                         child: DropdownButtonFormField<String?>(
-                          value: state.selectedCategoryId,
+                          value: state.categories
+                                  .any((c) => c.id == state.selectedCategoryId)
+                              ? state.selectedCategoryId
+                              : null,
                           isExpanded: true,
                           decoration: InputDecoration(
                             labelText: 'Filter Bidang',
@@ -563,7 +566,10 @@ class _ModifyMaterialDialogState extends State<_ModifyMaterialDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DropdownButtonFormField<String>(
-                  value: _selectedCategoryId,
+                  value: widget.categories
+                          .any((c) => c.id == _selectedCategoryId)
+                      ? _selectedCategoryId
+                      : null,
                   hint: const Text('Pilih Bidang'),
                   isExpanded: true,
                   items: widget.categories.map((category) {
@@ -669,7 +675,11 @@ class _ModifyMaterialDialogState extends State<_ModifyMaterialDialog> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(13),
                       child: _selectedImageFile != null
-                          ? Image.file(_selectedImageFile!, fit: BoxFit.cover)
+                          ? Image.file(
+                              _selectedImageFile!,
+                              fit: BoxFit.cover,
+                              cacheWidth: 330,
+                            )
                           : HiCodeMaterialIconBox(
                               materialTitle: _titleController.text.isNotEmpty
                                   ? _titleController.text

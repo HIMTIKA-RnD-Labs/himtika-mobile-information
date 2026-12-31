@@ -34,6 +34,7 @@ class MaterialDetailBloc
       status: state.chapters.isEmpty
           ? MaterialDetailStatus.loading
           : MaterialDetailStatus.success,
+      clearError: true,
     ));
     try {
       final (title, description, iconPath, chapters, finalPracticeStatus,
@@ -48,6 +49,7 @@ class MaterialDetailBloc
         chapters: chapters,
         finalPracticeStatus: finalPracticeStatus,
         finalPracticeQuestionCount: questionCount,
+        clearError: true,
       ));
     } catch (e, stackTrace) {
       if (requestToken != _requestToken || isClosed) return;

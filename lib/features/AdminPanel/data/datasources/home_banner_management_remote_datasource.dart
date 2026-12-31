@@ -115,13 +115,13 @@ class HomeBannerManagementRemoteDatasourceImpl
 
   @override
   Future<void> reorderBanners(List<HomeBanner> orderedBanners) async {
-    for (int i = 0; i < orderedBanners.length; i++) {
-      final banner = orderedBanners[i];
-      await client
-          .from('home_banners')
-          .update({'order': i})
-          .eq('id', banner.id);
-    }
+    await Future.wait([
+      for (int i = 0; i < orderedBanners.length; i++)
+        client
+            .from('home_banners')
+            .update({'order': i})
+            .eq('id', orderedBanners[i].id),
+    ]);
   }
 
   @override

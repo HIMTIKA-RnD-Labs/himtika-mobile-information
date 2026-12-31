@@ -48,6 +48,7 @@ class _MaterialDetailView extends StatefulWidget {
 
 class _MaterialDetailViewState extends State<_MaterialDetailView> {
   final TextEditingController _searchController = TextEditingController();
+  bool _progressChanged = false;
 
   @override
   void dispose() {
@@ -75,7 +76,13 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        Navigator.of(context).pop(_progressChanged);
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         top: false,
@@ -190,6 +197,7 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
           },
         ),
       ),
+    ),
     );
   }
 
@@ -279,7 +287,7 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.of(context).pop(_progressChanged),
             icon: Image.asset('src/features/hicode/materi/kembali.png',
                 width: 32, height: 32, color: Colors.white),
           ),
@@ -376,6 +384,7 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
               );
 
               if (quizResult == true && mounted) {
+                _progressChanged = true;
                 await _refreshData();
               }
             }
@@ -538,7 +547,7 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
     return InkWell(
       onTap: isTapEnabled
           ? () async {
-              await Navigator.of(context).push(
+              final bool? finalResult = await Navigator.of(context).push<bool>(
                 MaterialPageRoute(
                   builder: (_) => FinalExamDetailScreen(
                     materialName: materialName,
@@ -548,7 +557,8 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
                   ),
                 ),
               );
-              if (mounted) {
+              if (finalResult == true && mounted) {
+                _progressChanged = true;
                 await _refreshData();
               }
             }

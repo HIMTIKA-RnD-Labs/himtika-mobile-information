@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
-import 'package:himtika_mobile_information/features/home/presentation/pages/home.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:app_links/app_links.dart';
 import 'core/supabase_config.dart';
@@ -18,6 +16,7 @@ import 'package:himtika_mobile_information/features/auth/presentation/blocs/logi
 import 'package:himtika_mobile_information/features/auth/presentation/pages/splash.dart';
 import 'package:himtika_mobile_information/features/auth/presentation/pages/onboarding.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/pages/invitation_handler_page.dart';
+import 'package:himtika_mobile_information/features/profile/presentation/pages/portfolio_detail_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -51,13 +50,11 @@ Future<void> main() async {
         // Ini tetap disarankan untuk memperbaiki login Google Anda
         options.tracesSampler = (samplingContext) {
           final transactionContext = samplingContext.transactionContext;
-          final transactionName = transactionContext?.name;
+          final transactionName = transactionContext.name;
           // Jika transaksi adalah callback Supabase, JANGAN LACAK
-          if (transactionName != null && transactionName.contains('io.supabase.flutter')) {
-            print('[Sentry] Mengabaikan trace untuk callback Supabase: $transactionName');
-            return null; // <-- Ini akan memperbaiki login Google
+          if (transactionName.contains('io.supabase.flutter')) {
+            return null;
           }
-          // Lacak semua hal lain
           return 1.0;
         };
         // --- AKHIR PERBAIKAN OAUTH ---
@@ -112,19 +109,44 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _handleInvitationLink(Uri uri) {
-    if ((uri.scheme == 'https' && uri.host == 'himtika.cs.unsika.ac.id' && uri.path == '/join-workspace') ||
+    final context = navigatorKey.currentContext;
+    if (context == null) return;
+
+    if ((uri.scheme == 'https' &&
+            uri.host == 'himtika.cs.unsika.ac.id' &&
+            uri.path == '/join-workspace') ||
         (uri.scheme == 'himfo' && uri.host == 'join-workspace')) {
       final token = uri.queryParameters['token'];
       if (token != null) {
-        final context = navigatorKey.currentContext;
-        if (context != null) {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => InvitationHandlerPage(token: token),
-            ),
-          );
-        }
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => InvitationHandlerPage(token: token),
+          ),
+        );
       }
+      return;
+    }
+
+    // Deep link postingan portfolio:
+    // https://himtika.cs.unsika.ac.id/portfolio/<id> atau himfo://portfolio/<id>
+    String? portfolioId;
+    if (uri.scheme == 'https' &&
+        uri.host == 'himtika.cs.unsika.ac.id' &&
+        uri.pathSegments.length >= 2 &&
+        uri.pathSegments[0] == 'portfolio') {
+      portfolioId = uri.pathSegments[1];
+    } else if (uri.scheme == 'himfo' &&
+        uri.host == 'portfolio' &&
+        uri.pathSegments.isNotEmpty) {
+      portfolioId = uri.pathSegments.first;
+    }
+
+    if (portfolioId != null && portfolioId.trim().isNotEmpty) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PortfolioDetailScreen(portfolioId: portfolioId!.trim()),
+        ),
+      );
     }
   }
 
@@ -156,8 +178,8 @@ class _MyAppState extends State<MyApp> {
       providers: [
         BlocProvider(create: (_) => sl<AdminPanelBloc>()),
         BlocProvider(create: (_) => sl<LoginBloc>()),
-        BlocProvider<ConnectivityBloc>(
-          create: (_) => sl<ConnectivityBloc>()..add(StartListening()),
+        BlocProvider<ConnectivityBloc>.value(
+          value: sl<ConnectivityBloc>()..add(StartListening()),
         ),
       ],
       child: MaterialApp(

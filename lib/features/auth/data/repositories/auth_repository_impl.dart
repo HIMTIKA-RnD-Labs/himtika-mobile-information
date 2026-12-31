@@ -12,13 +12,17 @@ class AuthRepositoryImpl implements AuthRepository {
   String? _cachedAuthId;
   DateTime? _cachedAt;
   Future<User?>? _inFlightUser;
+  int _cacheGeneration = 0;
 
-  void _invalidateUserCache() {
+  void invalidateUserCache() {
+    _cacheGeneration++;
     _cachedUser = null;
     _cachedAuthId = null;
     _cachedAt = null;
     _inFlightUser = null;
   }
+
+  void _invalidateUserCache() => invalidateUserCache();
 
   @override
   Future<User?> getCurrentUser() async {
@@ -26,6 +30,10 @@ class AuthRepositoryImpl implements AuthRepository {
     if (authUser == null) {
       _invalidateUserCache();
       return null;
+    }
+
+    if (_cachedAuthId != null && _cachedAuthId != authUser.id) {
+      _invalidateUserCache();
     }
 
     final now = DateTime.now();
@@ -40,13 +48,22 @@ class AuthRepositoryImpl implements AuthRepository {
       return _inFlightUser!;
     }
 
-    _cachedAuthId = authUser.id;
-    final request = remote.getUserByAuthId(authUser.id).then((model) {
-      _cachedUser = model;
-      _cachedAt = model != null ? DateTime.now() : null;
+    final int requestGen = _cacheGeneration;
+    final String requestAuthId = authUser.id;
+    _cachedAuthId = requestAuthId;
+
+    late final Future<User?> request;
+    request = remote.getUserByAuthId(requestAuthId).then((model) {
+      if (requestGen == _cacheGeneration &&
+          remote.getCurrentAuthUser()?.id == requestAuthId) {
+        _cachedUser = model;
+        _cachedAt = model != null ? DateTime.now() : null;
+      }
       return model;
     }).whenComplete(() {
-      _inFlightUser = null;
+      if (identical(_inFlightUser, request)) {
+        _inFlightUser = null;
+      }
     });
     _inFlightUser = request;
     return request;

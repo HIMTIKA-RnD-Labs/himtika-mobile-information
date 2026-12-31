@@ -30,8 +30,9 @@ class HicodeState extends Equatable {
     bool? allMaterialsComplete,
     bool? canTakeExamToday,
     DateTime? nextExamAvailableAt,
-    
+    bool clearNextExamAvailableAt = false,
     String? errorMessage,
+    bool clearError = false,
   }) {
     return HicodeState(
       status: status ?? this.status,
@@ -39,9 +40,10 @@ class HicodeState extends Equatable {
       materials: materials ?? this.materials,
       allMaterialsComplete: allMaterialsComplete ?? this.allMaterialsComplete,
       canTakeExamToday: canTakeExamToday ?? this.canTakeExamToday,
-      nextExamAvailableAt: nextExamAvailableAt ?? this.nextExamAvailableAt,
-
-      errorMessage: errorMessage ?? this.errorMessage,
+      nextExamAvailableAt: clearNextExamAvailableAt
+          ? null
+          : (nextExamAvailableAt ?? this.nextExamAvailableAt),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 

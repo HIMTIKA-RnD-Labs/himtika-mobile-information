@@ -77,9 +77,13 @@ import 'package:himtika_mobile_information/features/home/data/repositories/home_
 import 'package:himtika_mobile_information/features/home/domain/repositories/home_repository.dart';
 import 'package:himtika_mobile_information/features/home/domain/usecases/get_home_content.dart';
 
+// --- Profile Imports ---
+import 'package:himtika_mobile_information/features/profile/data/datasources/profile_remote_datasource.dart';
+import 'package:himtika_mobile_information/features/profile/data/repositories/profile_repository_impl.dart';
+import 'package:himtika_mobile_information/features/profile/domain/repositories/profile_repository.dart';
+import 'package:himtika_mobile_information/features/profile/presentation/bloc/profile_bloc.dart';
+
 // --- Admin Panel Imports ---
-import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_dashboard_info.dart';
-import 'package:himtika_mobile_information/features/AdminPanel/domain/entities/admin_user.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/repositories/admin_panel_repository.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/repositories/roles_management_repository.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/get_admin_dashboard_info.dart';
@@ -97,7 +101,6 @@ import 'package:himtika_mobile_information/features/AdminPanel/domain/repositori
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/adminpanel_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/home_banner_management/home_banner_management_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/roles_management/roles_management_bloc.dart';
-import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/hicode_management/hicode_management_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/repositories/hicode_management_repository.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/data/repositories/hicode_management_repository_impl.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/data/datasources/hicode_management_remote_datasource.dart';
@@ -326,7 +329,6 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<HomeRepository>(
       () => HomeRepositoryImpl(
             remoteDatasource: sl(),
-            himtikaRepository: sl<HimtikaRepository>(),
             resumeStorage: sl<HiCodeResumeStorage>(),
           ));
   // Usecases
@@ -337,6 +339,16 @@ Future<void> initDependencies() async {
         getMyRoles: sl(),
         getHomeContent: sl(),
       ));
+
+  // ==================== PROFILE FEATURE ====================
+  sl.registerLazySingleton<ProfileRemoteDatasource>(
+      () => ProfileRemoteDatasourceImpl(client: sl()));
+  sl.registerLazySingleton<ProfileRepository>(
+      () => ProfileRepositoryImpl(
+            remoteDatasource: sl(),
+            authRepository: sl<AuthRepository>(),
+          ));
+  sl.registerFactory(() => ProfileBloc(repository: sl<ProfileRepository>()));
 
   // ==================== ADMIN PANEL FEATURE ====================
   // Datasource

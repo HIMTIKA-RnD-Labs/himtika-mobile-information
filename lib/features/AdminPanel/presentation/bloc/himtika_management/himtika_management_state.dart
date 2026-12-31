@@ -29,13 +29,6 @@ class HimtikaManagementState extends Equatable {
     this.successMessage,
   });
 
-  List<HimtikaPengurus> get filteredPengurusList {
-    if (selectedDivisiId == null || selectedDivisiId!.isEmpty) {
-      return pengurusList;
-    }
-    return pengurusList.where((p) => p.divisiId == selectedDivisiId).toList();
-  }
-
   HimtikaManagementState copyWith({
     HimtikaManagementStatus? status,
     HimtikaKabinet? kabinet,
@@ -43,6 +36,7 @@ class HimtikaManagementState extends Equatable {
     List<HimtikaDivisi>? divisiList,
     List<HimtikaPengurus>? pengurusList,
     String? selectedDivisiId,
+    bool clearSelectedDivisi = false,
     bool? isSubmitting,
     String? errorMessage,
     String? successMessage,
@@ -53,7 +47,9 @@ class HimtikaManagementState extends Equatable {
       about: about ?? this.about,
       divisiList: divisiList ?? this.divisiList,
       pengurusList: pengurusList ?? this.pengurusList,
-      selectedDivisiId: selectedDivisiId ?? this.selectedDivisiId,
+      selectedDivisiId: clearSelectedDivisi
+          ? null
+          : (selectedDivisiId ?? this.selectedDivisiId),
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: errorMessage,
       successMessage: successMessage,

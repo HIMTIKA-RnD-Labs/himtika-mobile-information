@@ -28,6 +28,16 @@ class _KontakdosenState extends State<Kontakdosen> {
   ];
 
   @override
+  void dispose() {
+    _namaController.dispose();
+    _nipController.dispose();
+    _nidnController.dispose();
+    _emailController.dispose();
+    _waController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: const Sidebar(),
@@ -44,14 +54,17 @@ class _KontakdosenState extends State<Kontakdosen> {
               if (state is AdminPanelLoaded) {
                 profileUrl = state.dashboardInfo.profilePictureUrl;
               }
+              final hasProfile = profileUrl != null && profileUrl.isNotEmpty;
               return Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: CircleAvatar(
                   radius: 18,
                   backgroundColor: Colors.white,
-                  backgroundImage:
-                      profileUrl != null ? NetworkImage(profileUrl) : null,
-                  child: profileUrl == null
+                  backgroundImage: hasProfile
+                      ? ResizeImage(NetworkImage(profileUrl), width: 108)
+                      : null,
+                  onBackgroundImageError: hasProfile ? (_, __) {} : null,
+                  child: !hasProfile
                       ? const Icon(Icons.account_circle,
                           size: 32, color: Colors.grey)
                       : null,
