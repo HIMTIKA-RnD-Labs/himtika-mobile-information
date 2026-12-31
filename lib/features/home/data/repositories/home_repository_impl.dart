@@ -1,3 +1,5 @@
+import 'package:himtika_mobile_information/features/hicode/data/datasources/hicode_resume_storage.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_resume_data.dart';
 import '../../domain/entities/home_banner.dart';
 import '../../domain/entities/division.dart';
 import '../../domain/repositories/home_repository.dart';
@@ -10,11 +12,13 @@ import 'package:himtika_mobile_information/features/himtika/data/datasources/him
 class HomeRepositoryImpl implements HomeRepository {
   final HomeRemoteDatasource remoteDatasource;
   final HimtikaRepository? himtikaRepository;
+  final HiCodeResumeStorage resumeStorage;
 
   HomeRepositoryImpl({
     required this.remoteDatasource,
     this.himtikaRepository,
-  });
+    HiCodeResumeStorage? resumeStorage,
+  }) : resumeStorage = resumeStorage ?? HiCodeResumeStorage();
 
   @override
   Future<List<HomeBanner>> getHomeBanners() async {
@@ -65,5 +69,50 @@ class HomeRepositoryImpl implements HomeRepository {
         isCustom: hasCustom,
       );
     }).toList();
+  }
+
+  @override
+  Future<HiCodeResumeData?> getLatestHiCodeResume(String userId) async {
+    final local = await resumeStorage.load(userId);
+    if (local != null) return local;
+
+    try {
+      final raw = await remoteDatasource.getLatestHiCodeProgress(userId);
+      if (raw == null) return null;
+
+      final chapterId = raw['chapter_id']?.toString() ?? '';
+      if (chapterId.isEmpty) return null;
+
+      final chapterMap = raw['hicode_chapters'] is Map
+          ? Map<String, dynamic>.from(raw['hicode_chapters'] as Map)
+          : null;
+      final materialMap = chapterMap?['hicode_materials'] is Map
+          ? Map<String, dynamic>.from(chapterMap!['hicode_materials'] as Map)
+          : null;
+
+      final rawPos = (raw['last_scroll_position'] as num?)?.toDouble() ?? 0.0;
+      final slideIndex = rawPos >= 0 && rawPos == rawPos.roundToDouble()
+          ? rawPos.round()
+          : 0;
+      final completedAt = raw['completed_at']?.toString();
+
+      final remoteResume = HiCodeResumeData(
+        chapterId: chapterId,
+        materialId: chapterMap?['material_id']?.toString() ??
+            materialMap?['id']?.toString(),
+        materialTitle: materialMap?['title']?.toString(),
+        chapterTitle: chapterMap?['title']?.toString(),
+        slideIndex: slideIndex,
+        totalSlides: 0,
+        updatedAt:
+            (completedAt != null ? DateTime.tryParse(completedAt) : null) ??
+                DateTime.now(),
+      );
+
+      await resumeStorage.save(userId, remoteResume);
+      return remoteResume;
+    } catch (_) {
+      return null;
+    }
   }
 }

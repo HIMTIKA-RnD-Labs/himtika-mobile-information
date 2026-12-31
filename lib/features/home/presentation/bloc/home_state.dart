@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:himtika_mobile_information/features/roles/domain/entities/role.dart';
 import 'package:himtika_mobile_information/features/auth/domain/entities/user.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_resume_data.dart';
 import 'package:himtika_mobile_information/features/home/domain/entities/division.dart';
 import 'package:himtika_mobile_information/features/home/domain/entities/home_banner.dart';
 
@@ -11,6 +12,7 @@ class HomeState extends Equatable {
   final List<HomeBanner> banners;
   final List<Division> divisions;
   final List<Role> currentUserRoles;
+  final HiCodeResumeData? hiCodeResume;
   final String? errorMessage;
 
   const HomeState({
@@ -20,6 +22,7 @@ class HomeState extends Equatable {
     this.banners = const [],
     this.divisions = const [],
     this.currentUserRoles = const [],
+    this.hiCodeResume,
     this.errorMessage,
   });
 
@@ -30,6 +33,8 @@ class HomeState extends Equatable {
     List<HomeBanner>? banners,
     List<Division>? divisions,
     List<Role>? currentUserRoles,
+    HiCodeResumeData? hiCodeResume,
+    bool clearHiCodeResume = false,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -40,6 +45,8 @@ class HomeState extends Equatable {
       banners: banners ?? this.banners,
       divisions: divisions ?? this.divisions,
       currentUserRoles: currentUserRoles ?? this.currentUserRoles,
+      hiCodeResume:
+          clearHiCodeResume ? null : (hiCodeResume ?? this.hiCodeResume),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -52,6 +59,7 @@ class HomeState extends Equatable {
         banners,
         divisions,
         currentUserRoles,
+        hiCodeResume,
         errorMessage,
       ];
 }

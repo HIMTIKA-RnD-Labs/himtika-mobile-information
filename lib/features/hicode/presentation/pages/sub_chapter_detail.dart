@@ -6,6 +6,8 @@ import 'package:flutter_quill_extensions/flutter_quill_extensions.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/core/theme/app_colors.dart';
 import 'package:himtika_mobile_information/features/auth/domain/usecases/get_current_user.dart';
+import 'package:himtika_mobile_information/features/hicode/data/datasources/hicode_resume_storage.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_resume_data.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/usecases/update_scroll_position.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/bloc/sub_chapter_detail/sub_chapter_detail_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/information_screen.dart';
@@ -15,11 +17,17 @@ import 'package:himtika_mobile_information/features/hicode/presentation/utils/qu
 class SubChapterDetailScreen extends StatefulWidget {
   final String subChapterId;
   final String userName;
+  final String? materialId;
+  final String? materialTitle;
+  final int? initialSlideIndex;
 
   const SubChapterDetailScreen({
     super.key,
     required this.subChapterId,
     required this.userName,
+    this.materialId,
+    this.materialTitle,
+    this.initialSlideIndex,
   });
 
   @override
@@ -27,9 +35,13 @@ class SubChapterDetailScreen extends StatefulWidget {
 }
 
 class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
-  final PageController _pageController = PageController();
+  late final PageController _pageController;
   final UpdateScrollPosition _updateScrollPosition = sl<UpdateScrollPosition>();
   final GetCurrentUser _getCurrentUser = sl<GetCurrentUser>();
+  final HiCodeResumeStorage _resumeStorage =
+      sl.isRegistered<HiCodeResumeStorage>()
+          ? sl<HiCodeResumeStorage>()
+          : HiCodeResumeStorage();
 
   late SubChapterDetailBloc _bloc;
   Timer? _debounceTimer;
@@ -51,6 +63,11 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
   @override
   void initState() {
     super.initState();
+    final safeInitialPage =
+        (widget.initialSlideIndex != null && widget.initialSlideIndex! >= 0)
+            ? widget.initialSlideIndex!
+            : 0;
+    _pageController = PageController(initialPage: safeInitialPage);
     _bloc = context.read<SubChapterDetailBloc>();
     _embedBuilders = FlutterQuillEmbeds.defaultEditorBuilders();
     _loadCurrentUserAndChapter();
@@ -118,12 +135,19 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     }
 
     int initialSlide = 0;
-    final candidateIndex = savedPosition.round();
-    if (savedPosition >= 0 &&
-        savedPosition == candidateIndex.toDouble() &&
-        candidateIndex > 0 &&
-        candidateIndex < controllers.length) {
-      initialSlide = candidateIndex;
+    final explicitSlide = widget.initialSlideIndex;
+    if (explicitSlide != null &&
+        explicitSlide >= 0 &&
+        explicitSlide < controllers.length) {
+      initialSlide = explicitSlide;
+    } else {
+      final candidateIndex = savedPosition.round();
+      if (savedPosition >= 0 &&
+          savedPosition == candidateIndex.toDouble() &&
+          candidateIndex > 0 &&
+          candidateIndex < controllers.length) {
+        initialSlide = candidateIndex;
+      }
     }
 
     _disposeSlideControllers();
@@ -134,14 +158,19 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     _lastSyncedSlide = initialSlide;
     _lastSyncedReachedEnd = _bloc.state.isQuizUnlocked;
 
+    _saveLocalResume(initialSlide, chapterTitle: chapterTitle);
+
     if (mounted) {
       setState(() => _isSlidesReady = true);
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (initialSlide > 0 && _pageController.hasClients) {
-        _pageController.jumpToPage(initialSlide);
+      if (_pageController.hasClients) {
+        final currentPage = _pageController.page?.round();
+        if (currentPage != initialSlide) {
+          _pageController.jumpToPage(initialSlide);
+        }
       }
       if (_currentSlide >= _slideControllers.length - 1) {
         _markLastSlideReached();
@@ -199,6 +228,23 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     _syncProgressIfNeeded(_currentSlide, true);
   }
 
+  void _saveLocalResume(int slideIndex, {String? chapterTitle}) {
+    final userId = _currentUserId;
+    if (userId == null || userId.isEmpty) return;
+    _resumeStorage.save(
+      userId,
+      HiCodeResumeData(
+        chapterId: widget.subChapterId,
+        materialId: widget.materialId,
+        materialTitle: widget.materialTitle,
+        chapterTitle: chapterTitle ?? _bloc.state.title,
+        slideIndex: slideIndex,
+        totalSlides: _slideControllers.length,
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
   /// Memperbarui indeks slide aktif saat halaman digeser, langsung menyimpan jika
   /// mencapai slide terakhir atau menunda 1,2 detik (debounce) untuk slide tengah.
   void _onPageChanged(int index) {
@@ -206,6 +252,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
     setState(() {
       _currentSlide = index;
     });
+    _saveLocalResume(index);
 
     final isLastSlide = index >= _slideControllers.length - 1;
     if (isLastSlide) {
@@ -324,6 +371,7 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
   void dispose() {
     _debounceTimer?.cancel();
     if (_currentUserId != null && _isSlidesReady) {
+      _saveLocalResume(_currentSlide);
       final reachedEnd = _bloc.state.isQuizUnlocked ||
           (_slideControllers.isNotEmpty &&
               _currentSlide >= _slideControllers.length - 1);
@@ -501,6 +549,11 @@ class _SubChapterDetailScreenState extends State<SubChapterDetailScreen> {
                         }
                       },
                       child: const Text('Coba Lagi'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: const Text('Kembali'),
                     ),
                   ],
                 ),

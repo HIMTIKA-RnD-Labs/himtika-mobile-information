@@ -138,6 +138,7 @@ import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/h
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/hicode/get_question_details.dart';
 
 // --- Hicode Imports ---
+import 'package:himtika_mobile_information/features/hicode/data/datasources/hicode_resume_storage.dart';
 import 'package:himtika_mobile_information/features/hicode/domain/repositories/hicode_repository.dart';
 import 'package:himtika_mobile_information/features/hicode/data/repositories/hicode_repository_impl.dart';
 import 'package:himtika_mobile_information/features/hicode/data/datasources/hicode_remote_datasource.dart';
@@ -318,6 +319,7 @@ Future<void> initDependencies() async {
 
   // ==================== HOME FEATURE ====================
   // Datasource
+  sl.registerLazySingleton<HiCodeResumeStorage>(() => HiCodeResumeStorage());
   sl.registerLazySingleton<HomeRemoteDatasource>(
       () => HomeRemoteDatasourceImpl(client: sl()));
   // Repository
@@ -325,6 +327,7 @@ Future<void> initDependencies() async {
       () => HomeRepositoryImpl(
             remoteDatasource: sl(),
             himtikaRepository: sl<HimtikaRepository>(),
+            resumeStorage: sl<HiCodeResumeStorage>(),
           ));
   // Usecases
   sl.registerLazySingleton(() => GetHomeContent(sl()));

@@ -1,10 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:himtika_mobile_information/features/auth/domain/entities/user.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_resume_data.dart';
 import 'package:himtika_mobile_information/features/roles/domain/entities/role.dart';
 import 'package:himtika_mobile_information/features/home/domain/entities/home_banner.dart';
 import 'package:himtika_mobile_information/features/home/domain/entities/division.dart';
 import 'package:himtika_mobile_information/features/auth/domain/usecases/get_current_user.dart';
+import 'package:himtika_mobile_information/features/home/domain/repositories/home_repository.dart';
 import 'package:himtika_mobile_information/features/home/domain/usecases/get_home_content.dart';
 import 'package:himtika_mobile_information/features/roles/domain/usecases/get_my_roles.dart';
 import 'home_event.dart';
@@ -14,14 +16,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final GetCurrentUser _getCurrentUser;
   final GetMyRoles _getMyRoles;
   final GetHomeContent _getHomeContent;
+  final HomeRepository? _homeRepository;
 
   HomeBloc({
     required GetCurrentUser getCurrentUser,
     required GetMyRoles getMyRoles,
     required GetHomeContent getHomeContent,
+    HomeRepository? homeRepository,
   })  : _getCurrentUser = getCurrentUser,
         _getMyRoles = getMyRoles,
         _getHomeContent = getHomeContent,
+        _homeRepository = homeRepository,
         super(const HomeState()) {
     on<LoadHomeData>(_onLoadHomeData);
   }
@@ -100,6 +105,18 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         divisions = fetchedContent.$2;
       }
 
+      HiCodeResumeData? hiCodeResume = state.hiCodeResume;
+      bool clearHiCodeResume = false;
+      final activeRepo = _homeRepository ?? _getHomeContent.repository;
+      if (user != null && user.id.isNotEmpty) {
+        try {
+          hiCodeResume = await activeRepo.getLatestHiCodeResume(user.id);
+          clearHiCodeResume = hiCodeResume == null;
+        } catch (_) {
+          // Non-fatal: pertahankan state resume sebelumnya jika pembacaan gagal
+        }
+      }
+
       final bool hasFailure = userFailed || rolesFailed || contentFailed;
 
       emit(state.copyWith(
@@ -109,6 +126,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         banners: banners,
         divisions: divisions,
         currentUserRoles: roles,
+        hiCodeResume: hiCodeResume,
+        clearHiCodeResume: clearHiCodeResume,
         errorMessage: hasFailure
             ? 'Sebagian data gagal diperbarui. Periksa koneksi internet Anda.'
             : null,

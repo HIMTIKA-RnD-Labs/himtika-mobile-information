@@ -17,6 +17,8 @@ import 'package:himtika_mobile_information/features/calendar/domain/usecases/acc
 import 'package:himtika_mobile_information/features/calendar/domain/usecases/decline_invitation.dart';
 import 'package:himtika_mobile_information/features/calendar/domain/usecases/get_my_invitations.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/bloc/invitation/invitation_bloc.dart';
+import 'package:himtika_mobile_information/features/hicode/data/datasources/hicode_resume_storage.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_resume_data.dart';
 import 'package:himtika_mobile_information/features/home/data/models/home_banner_model.dart';
 import 'package:himtika_mobile_information/features/home/domain/entities/division.dart';
 import 'package:himtika_mobile_information/features/home/domain/entities/home_banner.dart';
@@ -29,7 +31,9 @@ import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/home_banner_management/home_banner_management_event.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/home_banner_management/home_banner_management_state.dart';
 import 'package:himtika_mobile_information/features/home/presentation/widgets/home_banner_section.dart';
+import 'package:himtika_mobile_information/features/home/presentation/widgets/home_hicode_card.dart';
 import 'package:himtika_mobile_information/features/home/presentation/pages/home.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:himtika_mobile_information/features/roles/domain/entities/role.dart';
 import 'package:himtika_mobile_information/features/roles/domain/repositories/roles_repository.dart';
 import 'package:himtika_mobile_information/features/roles/domain/usecases/get_my_roles.dart';
@@ -67,6 +71,7 @@ class _FakeRolesRepo implements RolesRepository {
 class _FakeHomeRepo implements HomeRepository {
   List<HomeBanner> banners = const [];
   List<Division> divisions = const [];
+  HiCodeResumeData? hiCodeResume;
   bool shouldFail = false;
   int fetchCount = 0;
 
@@ -81,6 +86,11 @@ class _FakeHomeRepo implements HomeRepository {
   Future<List<Division>> getDivisions() async {
     if (shouldFail) throw Exception('divisions offline');
     return divisions;
+  }
+
+  @override
+  Future<HiCodeResumeData?> getLatestHiCodeResume(String userId) async {
+    return hiCodeResume;
   }
 }
 
@@ -398,6 +408,139 @@ void main() {
       await tester.tap(find.byKey(const Key('home_banner_prev_button')));
       await tester.pumpAndSettle();
       expect(pageView.controller?.page?.round(), 2);
+    });
+
+    testWidgets('HomeHicodeCard switches between Mulai Belajar and Lanjutkan based on progress', (tester) async {
+      int startCalls = 0;
+      int continueCalls = 0;
+
+      // 1. Belum ada progres -> tampil "Mulai Belajar"
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeHicodeCard(
+              resumeData: null,
+              onStartLearning: () => startCalls++,
+              onContinueLearning: () => continueCalls++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mulai Belajar di HiCode'), findsOneWidget);
+      expect(find.text('Mulai Belajar'), findsOneWidget);
+      expect(find.text('Lanjutkan'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('home_hicode_cta_button')));
+      await tester.pumpAndSettle();
+      expect(startCalls, 1);
+      expect(continueCalls, 0);
+
+      // 2. Sudah ada progres -> tampil "Lanjutkan" + info materi & slide
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeHicodeCard(
+              resumeData: HiCodeResumeData(
+                chapterId: 'ch-html-2',
+                materialId: 'mat-html',
+                materialTitle: 'HTML Dasar',
+                chapterTitle: 'Elemen & Atribut',
+                slideIndex: 2,
+                totalSlides: 5,
+                updatedAt: DateTime(2026, 12, 31),
+              ),
+              onStartLearning: () => startCalls++,
+              onContinueLearning: () => continueCalls++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lanjutkan Belajar di HiCode'), findsOneWidget);
+      expect(find.text('Lanjutkan'), findsOneWidget);
+      expect(find.text('HTML Dasar'), findsOneWidget);
+      expect(find.text('Elemen & Atribut (Slide 3/5)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('home_hicode_cta_button')));
+      await tester.pumpAndSettle();
+      expect(startCalls, 1);
+      expect(continueCalls, 1);
+    });
+
+    testWidgets('floating WhatsApp button hides when HomeSupportCard scrolls into view and reappears when scrolled up', (tester) async {
+      // Layar HP standar (360x720) -> HomeSupportCard berada di bawah fold
+      tester.view.physicalSize = const Size(1080, 2160);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      final localConnBloc = ConnectivityBloc();
+      addTearDown(localConnBloc.close);
+      localConnBloc.add(const ConnectivityChanged(ConnectivityResult.wifi));
+      await tester.pump();
+
+      await tester.pumpWidget(
+        BlocProvider<ConnectivityBloc>.value(
+          value: localConnBloc,
+          child: const MaterialApp(home: HomePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Awal (paling atas): card WA belum terlihat -> FAB WA tampil
+      var opacityWidget = tester.widget<AnimatedOpacity>(
+        find.byKey(const Key('home_whatsapp_fab_opacity')),
+      );
+      expect(opacityWidget.opacity, 1.0);
+
+      // Scroll ke bawah sampai HomeSupportCard terlihat
+      await tester.drag(
+        find.byKey(const Key('home_scroll_view')),
+        const Offset(0, -600),
+      );
+      await tester.pumpAndSettle();
+
+      opacityWidget = tester.widget<AnimatedOpacity>(
+        find.byKey(const Key('home_whatsapp_fab_opacity')),
+      );
+      expect(opacityWidget.opacity, 0.0);
+
+      // Scroll kembali ke paling atas -> FAB WA muncul lagi
+      await tester.drag(
+        find.byKey(const Key('home_scroll_view')),
+        const Offset(0, 600),
+      );
+      await tester.pumpAndSettle();
+
+      opacityWidget = tester.widget<AnimatedOpacity>(
+        find.byKey(const Key('home_whatsapp_fab_opacity')),
+      );
+      expect(opacityWidget.opacity, 1.0);
+    });
+  });
+
+  group('HiCodeResumeStorage per-user persistence', () {
+    test('saves and loads resume data scoped by userId safely', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = HiCodeResumeStorage();
+      final data = HiCodeResumeData(
+        chapterId: 'ch-py-1',
+        materialId: 'mat-py',
+        materialTitle: 'Python Basic',
+        chapterTitle: 'Variabel & Tipe Data',
+        slideIndex: 3,
+        totalSlides: 6,
+        updatedAt: DateTime(2026, 12, 31, 19, 0),
+      );
+
+      await storage.save('user-a', data);
+      final loadedA = await storage.load('user-a');
+      final loadedB = await storage.load('user-b');
+
+      expect(loadedA, equals(data));
+      expect(loadedB, isNull);
     });
   });
 

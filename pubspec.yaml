@@ -110,6 +110,8 @@ flutter:
     - src/features/home/icons/message.png
     - src/features/home/icons/profile.png
     - src/features/home/icons/mailbox.png
+    - src/features/home/icons/roket.png
+    - src/features/home/icons/whatsapp.svg
     - src/features/AdminPanel/images/dashboard.png
     - src/features/login&register/images/logo.png
     - src/features/login&register/images/himtika.png

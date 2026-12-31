@@ -23,9 +23,10 @@ class HomeDivisionSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 100,
-          child: ListView.builder(
+        RepaintBoundary(
+          child: SizedBox(
+            height: 100,
+            child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: divisions.length,
             itemBuilder: (_, index) {
@@ -130,6 +131,7 @@ class HomeDivisionSection extends StatelessWidget {
               );
             },
           ),
+        ),
         ),
       ],
     );

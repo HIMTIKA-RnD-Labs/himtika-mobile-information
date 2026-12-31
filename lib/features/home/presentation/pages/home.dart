@@ -7,7 +7,10 @@ import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/bloc/invitation/invitation_bloc.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/pages/calendar_screen.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/pages/notification_page.dart';
+import 'package:himtika_mobile_information/features/hicode/domain/entities/hicode_resume_data.dart';
+import 'package:himtika_mobile_information/features/hicode/presentation/bloc/sub_chapter_detail/sub_chapter_detail_bloc.dart';
 import 'package:himtika_mobile_information/features/hicode/presentation/pages/main_screen.dart';
+import 'package:himtika_mobile_information/features/hicode/presentation/pages/sub_chapter_detail.dart';
 import 'package:himtika_mobile_information/features/himtika/presentation/pages/himtika_screen.dart';
 import 'package:himtika_mobile_information/features/home/presentation/pages/sidebar_home.dart';
 import 'package:himtika_mobile_information/utility/comingsoon_screen.dart';
@@ -18,6 +21,7 @@ import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
 import '../widgets/home_banner_section.dart';
 import '../widgets/home_division_section.dart';
+import '../widgets/home_hicode_card.dart';
 import '../widgets/home_support_card.dart';
 
 class HomePage extends StatelessWidget {
@@ -47,18 +51,65 @@ class _HomePageView extends StatefulWidget {
 }
 
 class _HomePageViewState extends State<_HomePageView> {
+  static const double _defaultSupportCardHeight = 180.0;
+
   int _selectedIndex = 0;
   bool _wasOffline = false;
+  bool _isNavigatingHiCode = false;
+
+  final ScrollController _homeScrollController = ScrollController();
+  final GlobalKey _supportCardKey = GlobalKey();
+  final ValueNotifier<bool> _showSupportFabNotifier = ValueNotifier<bool>(true);
+  double _cachedSupportCardHeight = _defaultSupportCardHeight;
 
   @override
   void initState() {
     super.initState();
+    _homeScrollController.addListener(_updateSupportFabVisibility);
     final connectivity = context.read<ConnectivityBloc>().state;
     if (!connectivity.isOnline) {
       _wasOffline = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _showOfflineBanner();
       });
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureSupportCardAndUpdateFab();
+    });
+  }
+
+  @override
+  void dispose() {
+    _homeScrollController.removeListener(_updateSupportFabVisibility);
+    _homeScrollController.dispose();
+    _showSupportFabNotifier.dispose();
+    super.dispose();
+  }
+
+  void _measureSupportCardAndUpdateFab() {
+    if (!mounted) return;
+    final cardContext = _supportCardKey.currentContext;
+    if (cardContext != null) {
+      final cardBox = cardContext.findRenderObject() as RenderBox?;
+      if (cardBox != null && cardBox.attached && cardBox.size.height > 0) {
+        _cachedSupportCardHeight = cardBox.size.height;
+      }
+    }
+    _updateSupportFabVisibility();
+  }
+
+  void _updateSupportFabVisibility() {
+    if (!mounted || !_homeScrollController.hasClients) return;
+    final position = _homeScrollController.position;
+    if (!position.hasContentDimensions) return;
+
+    // HomeSupportCard selalu di bagian paling bawah + gap 24px.
+    // Card mulai terlihat minimal 24px ketika sisa scroll di bawah (extentAfter) < tinggi card.
+    final bool isCardVisible = position.extentAfter < _cachedSupportCardHeight;
+    final bool shouldShowFab = !isCardVisible;
+
+    if (shouldShowFab != _showSupportFabNotifier.value) {
+      _showSupportFabNotifier.value = shouldShowFab;
     }
   }
 
@@ -116,10 +167,7 @@ class _HomePageViewState extends State<_HomePageView> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final double gridItemWidth = (screenWidth - 32 - (3 * 8)) / 4;
-    const double gridItemHeight = 100;
-    final double childAspectRatio = gridItemWidth / gridItemHeight;
+    final double statusBarHeight = MediaQuery.paddingOf(context).top;
 
     return MultiBlocListener(
       listeners: [
@@ -134,6 +182,19 @@ class _HomePageViewState extends State<_HomePageView> {
               _wasOffline = false;
               _showOnlineBanner();
               _refreshAllData();
+            }
+          },
+        ),
+        BlocListener<HomeBloc, HomeState>(
+          listenWhen: (previous, current) =>
+              previous.isLoading != current.isLoading ||
+              previous.divisions.length != current.divisions.length ||
+              previous.banners.length != current.banners.length,
+          listener: (context, state) {
+            if (!state.isLoading) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _measureSupportCardAndUpdateFab();
+              });
             }
           },
         ),
@@ -160,17 +221,19 @@ class _HomePageViewState extends State<_HomePageView> {
               return const Center(child: CircularProgressIndicator());
             }
 
-            final double statusBarHeight = MediaQuery.of(context).padding.top;
-
             return Stack(
               children: [
-                Opacity(
-                  opacity: 0.1,
-                  child: Image.asset(
-                    'src/features/home/images/pattern.png',
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
+                const Positioned.fill(
+                  child: RepaintBoundary(
+                    child: Image(
+                      image: ResizeImage(
+                        AssetImage('src/features/home/images/pattern.png'),
+                        width: 720,
+                      ),
+                      opacity: AlwaysStoppedAnimation(0.1),
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.low,
+                    ),
                   ),
                 ),
                 Column(
@@ -178,27 +241,61 @@ class _HomePageViewState extends State<_HomePageView> {
                   children: [
                     _buildHeader(context, state, statusBarHeight),
                     Expanded(
-                      child: RefreshIndicator(
-                        onRefresh: _refreshAllData,
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 16),
-                              HomeBannerSection(banners: state.banners),
-                              _buildMenuGrid(context, childAspectRatio),
-                              const SizedBox(height: 24),
-                              HomeDivisionSection(divisions: state.divisions),
-                              const SizedBox(height: 24),
-                              const HomeSupportCard(),
-                              const SizedBox(height: 24),
-                            ],
+                      child: NotificationListener<ScrollMetricsNotification>(
+                        onNotification: (_) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            _measureSupportCardAndUpdateFab();
+                          });
+                          return false;
+                        },
+                        child: RefreshIndicator(
+                          onRefresh: _refreshAllData,
+                          child: SingleChildScrollView(
+                            key: const Key('home_scroll_view'),
+                            controller: _homeScrollController,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 16),
+                                HomeBannerSection(banners: state.banners),
+                                _buildMenuGrid(context),
+                                HomeHicodeCard(
+                                  resumeData: state.hiCodeResume,
+                                  onStartLearning: () => _openHiCode(context),
+                                  onContinueLearning: () {
+                                    final resume = state.hiCodeResume;
+                                    if (resume != null) {
+                                      _continueHiCode(context, resume);
+                                    } else {
+                                      _openHiCode(context);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: 24),
+                                HomeDivisionSection(divisions: state.divisions),
+                                const SizedBox(height: 24),
+                                HomeSupportCard(key: _supportCardKey),
+                                const SizedBox(height: 24),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ],
+                ),
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _showSupportFabNotifier,
+                    builder: (context, visible, _) => HomeWhatsappFloatingButton(
+                      visible: visible,
+                      onTap: () =>
+                          HomeSupportCard.launchSupportWhatsApp(context),
+                    ),
+                  ),
                 ),
               ],
             );
@@ -313,102 +410,178 @@ class _HomePageViewState extends State<_HomePageView> {
     );
   }
 
-  Widget _buildMenuGrid(BuildContext context, double childAspectRatio) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Card(
-        color: Colors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-          child: GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 4,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: childAspectRatio,
-            children: [
-              _menuItem(
-                'src/features/home/icons/himtika.png',
-                'HIMTIKA',
-                const [Color(0xFF32B7FF), Color(0xFF32B7FF)],
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const HimtikaScreen()),
-                  ).then((result) {
-                    if (result == true && context.mounted) {
-                      context.read<HomeBloc>().add(const LoadHomeData());
-                    }
-                  });
-                },
-              ),
-              _menuItem(
-                'src/features/home/icons/hicode.svg',
-                'HiCode',
-                const [Color(0xFF333C66), Color(0xFF2D365E)],
-                () {
-                  final userName =
-                      context.read<HomeBloc>().state.currentUser?.username ??
-                          'Penantang';
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => HicodeScreen(userName: userName),
+  Widget _buildMenuGrid(BuildContext context) {
+    return RepaintBoundary(
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Card(
+          color: Colors.white,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/himtika.png',
+                        'HIMTIKA',
+                        const [Color(0xFF32B7FF), Color(0xFF32B7FF)],
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const HimtikaScreen()),
+                          ).then((result) {
+                            if (result == true && context.mounted) {
+                              context
+                                  .read<HomeBloc>()
+                                  .add(const LoadHomeData());
+                            }
+                          });
+                        },
+                      ),
                     ),
-                  );
-                },
-              ),
-              _menuItem(
-                'src/features/home/icons/hiconnect.svg',
-                'HiConnect',
-                const [Color(0xFFFFC107), Color(0xFFFFC107)],
-                () => _openComingSoon(context),
-              ),
-              _menuItem(
-                'src/features/home/icons/hiagenda.svg',
-                'HiAgenda',
-                const [Color(0xFFDBF6BF), Color(0xFFDBF6BF)],
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CalendarScreen()),
-                  );
-                },
-              ),
-              _menuItem(
-                'src/features/home/icons/hispace.svg',
-                'HiSpace',
-                const [Color(0xFF402DAE), Color(0xFFBD63D1)],
-                () => _openComingSoon(context),
-              ),
-              _menuItem(
-                'src/features/home/icons/kontak.svg',
-                'HiLecturer',
-                const [Color(0xFFF4BF75), Color(0xFFF4BF75)],
-                () => _openComingSoon(context),
-              ),
-              _menuItem(
-                'src/features/home/icons/event.svg',
-                'Event',
-                const [Color(0xFF4CAF50), Color(0xFF4CAF50)],
-                () => _openComingSoon(context),
-              ),
-              _menuItem(
-                'src/features/home/icons/more.svg',
-                'More',
-                const [Color(0xFFF7F7F7), Color(0xFFF7F7F7)],
-                () => _openComingSoon(context),
-              ),
-            ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/hicode.svg',
+                        'HiCode',
+                        const [Color(0xFF333C66), Color(0xFF2D365E)],
+                        () => _openHiCode(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/hiconnect.svg',
+                        'HiConnect',
+                        const [Color(0xFFFFC107), Color(0xFFFFC107)],
+                        () => _openComingSoon(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/hiagenda.svg',
+                        'HiAgenda',
+                        const [Color(0xFFDBF6BF), Color(0xFFDBF6BF)],
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const CalendarScreen()),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/hispace.svg',
+                        'HiSpace',
+                        const [Color(0xFF402DAE), Color(0xFFBD63D1)],
+                        () => _openComingSoon(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/kontak.svg',
+                        'HiLecturer',
+                        const [Color(0xFFF4BF75), Color(0xFFF4BF75)],
+                        () => _openComingSoon(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/event.svg',
+                        'Event',
+                        const [Color(0xFF4CAF50), Color(0xFF4CAF50)],
+                        () => _openComingSoon(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _menuItem(
+                        'src/features/home/icons/more.svg',
+                        'More',
+                        const [Color(0xFFF7F7F7), Color(0xFFF7F7F7)],
+                        () => _openComingSoon(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _openHiCode(BuildContext context) async {
+    if (_isNavigatingHiCode) return;
+    _isNavigatingHiCode = true;
+    final homeBloc = context.read<HomeBloc>();
+    final userName = homeBloc.state.currentUser?.username ?? 'Penantang';
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => HicodeScreen(userName: userName),
+        ),
+      );
+      if (!homeBloc.isClosed) {
+        homeBloc.add(const LoadHomeData());
+      }
+    } finally {
+      _isNavigatingHiCode = false;
+    }
+  }
+
+  Future<void> _continueHiCode(
+    BuildContext context,
+    HiCodeResumeData resume,
+  ) async {
+    if (_isNavigatingHiCode) return;
+    _isNavigatingHiCode = true;
+    final homeBloc = context.read<HomeBloc>();
+    final userName = homeBloc.state.currentUser?.username ?? 'Penantang';
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (_) => sl<SubChapterDetailBloc>(),
+            child: SubChapterDetailScreen(
+              subChapterId: resume.chapterId,
+              userName: userName,
+              materialId: resume.materialId,
+              materialTitle: resume.materialTitle,
+              initialSlideIndex: resume.slideIndex,
+            ),
+          ),
+        ),
+      );
+      if (!homeBloc.isClosed) {
+        homeBloc.add(const LoadHomeData());
+      }
+    } finally {
+      _isNavigatingHiCode = false;
+    }
   }
 
   void _openComingSoon(BuildContext context) {

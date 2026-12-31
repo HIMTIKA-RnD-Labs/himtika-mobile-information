@@ -163,7 +163,7 @@ class _HomeBannerSectionState extends State<HomeBannerSection> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 8),
+                        padding: const EdgeInsets.only(left: 6),
                         child: _buildArrowButton(
                           key: const Key('home_banner_prev_button'),
                           icon: Icons.chevron_left_rounded,
@@ -175,7 +175,7 @@ class _HomeBannerSectionState extends State<HomeBannerSection> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: Padding(
-                        padding: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.only(right: 6),
                         child: _buildArrowButton(
                           key: const Key('home_banner_next_button'),
                           icon: Icons.chevron_right_rounded,
@@ -240,18 +240,18 @@ class _HomeBannerSectionState extends State<HomeBannerSection> {
       message: tooltip,
       child: Material(
         key: key,
-        color: Colors.black.withValues(alpha: 0.38),
+        color: Colors.black.withValues(alpha: 0.16),
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            width: 34,
-            height: 34,
+            width: 30,
+            height: 30,
             child: Icon(
               icon,
-              color: Colors.white,
-              size: 24,
+              color: Colors.white.withValues(alpha: 0.78),
+              size: 21,
             ),
           ),
         ),
@@ -264,7 +264,7 @@ class _HomeBannerSectionState extends State<HomeBannerSection> {
     final isNetwork =
         imageUrl.startsWith('http://') || imageUrl.startsWith('https://');
     final optimizedUrl = isNetwork
-        ? ImageOptimizer.getOptimizedUrl(imageUrl, width: 1280, quality: 85)
+        ? ImageOptimizer.getOptimizedUrl(imageUrl, width: 960, quality: 82)
         : imageUrl;
 
     final hasLink = banner.linkUrl != null && banner.linkUrl!.trim().isNotEmpty;
@@ -279,7 +279,7 @@ class _HomeBannerSectionState extends State<HomeBannerSection> {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
-                  cacheWidth: 1280,
+                  cacheWidth: 960,
                   frameBuilder:
                       (context, child, frame, wasSynchronouslyLoaded) {
                     if (wasSynchronouslyLoaded) return child;
@@ -301,7 +301,7 @@ class _HomeBannerSectionState extends State<HomeBannerSection> {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
-                  cacheWidth: 1280,
+                  cacheWidth: 960,
                   errorBuilder: (_, __, ___) => _buildFallback(),
                 ),
     );

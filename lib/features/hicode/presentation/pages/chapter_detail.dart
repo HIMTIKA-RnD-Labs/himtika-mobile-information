@@ -368,6 +368,8 @@ class _MaterialDetailViewState extends State<_MaterialDetailView> {
                     child: SubChapterDetailScreen(
                       subChapterId: chapter.id,
                       userName: widget.userName,
+                      materialId: widget.materialId,
+                      materialTitle: state.title,
                     ),
                   ),
                 ),
