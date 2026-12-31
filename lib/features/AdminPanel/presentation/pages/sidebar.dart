@@ -9,6 +9,7 @@ import 'package:himtika_mobile_information/features/AdminPanel/presentation/page
 import 'package:himtika_mobile_information/features/auth/application/auth_controller.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/pages/hicode/hicode_admin_home_screen.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/pages/himtika/himtika_admin_home_screen.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/presentation/pages/home_banner/home_banner_management_screen.dart';
 
 class Sidebar extends StatelessWidget {
   const Sidebar({super.key});
@@ -104,6 +105,21 @@ class Sidebar extends StatelessWidget {
                               context,
                               MaterialPageRoute(
                                   builder: (context) => const HimtikaAdminHomeScreen()),
+                            );
+                          },
+                        ),
+                      if (canAccessDashboard)
+                        ListTile(
+                          leading: const Icon(Icons.view_carousel_outlined,
+                              color: Colors.white),
+                          title: const Text('Kelola Banner Beranda',
+                              style: TextStyle(color: Colors.white)),
+                          onTap: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                      const HomeBannerManagementScreen()),
                             );
                           },
                         ),

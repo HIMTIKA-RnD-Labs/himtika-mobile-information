@@ -4,6 +4,7 @@ import 'package:himtika_mobile_information/features/AdminPanel/presentation/page
 import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/features/auth/application/auth_controller.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_bloc.dart';
+import 'package:himtika_mobile_information/features/home/presentation/bloc/home_event.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_state.dart';
 
 class SidebarHome extends StatelessWidget {
@@ -63,12 +64,17 @@ class SidebarHome extends StatelessWidget {
                             style: TextStyle(color: Colors.black),
                           ),
                           onTap: () {
+                            final homeBloc = context.read<HomeBloc>();
                             Navigator.pop(context);
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                   builder: (context) => const Dashboard()),
-                            );
+                            ).then((_) {
+                              if (!homeBloc.isClosed) {
+                                homeBloc.add(const LoadHomeData());
+                              }
+                            });
                           },
                         ),
 

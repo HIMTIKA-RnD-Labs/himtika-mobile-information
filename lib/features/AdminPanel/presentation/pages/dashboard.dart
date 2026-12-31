@@ -5,6 +5,7 @@ import '../bloc/adminpanel_event.dart';
 import '../bloc/adminpanel_state.dart';
 import 'sidebar.dart';
 import 'himtika/himtika_admin_home_screen.dart';
+import 'home_banner/home_banner_management_screen.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -170,6 +171,37 @@ class _DashboardState extends State<Dashboard> {
                       icon: const Icon(Icons.account_balance),
                       label: const Text(
                         'Kelola Data HIMTIKA',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const HomeBannerManagementScreen(),
+                          ),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF0D8EDB),
+                        side: const BorderSide(color: Color(0xFF0D8EDB)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(Icons.view_carousel_outlined),
+                      label: const Text(
+                        'Kelola Banner Beranda',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,

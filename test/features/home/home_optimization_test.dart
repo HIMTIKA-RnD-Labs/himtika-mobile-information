@@ -24,6 +24,11 @@ import 'package:himtika_mobile_information/features/home/domain/repositories/hom
 import 'package:himtika_mobile_information/features/home/domain/usecases/get_home_content.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_bloc.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_event.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/domain/repositories/home_banner_management_repository.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/home_banner_management/home_banner_management_bloc.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/home_banner_management/home_banner_management_event.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/home_banner_management/home_banner_management_state.dart';
+import 'package:himtika_mobile_information/features/home/presentation/widgets/home_banner_section.dart';
 import 'package:himtika_mobile_information/features/home/presentation/pages/home.dart';
 import 'package:himtika_mobile_information/features/roles/domain/entities/role.dart';
 import 'package:himtika_mobile_information/features/roles/domain/repositories/roles_repository.dart';
@@ -85,6 +90,50 @@ class _FakeCalendarRepo implements CalendarRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _FakeBannerManagementRepo implements HomeBannerManagementRepository {
+  List<HomeBanner> items = [];
+
+  @override
+  Future<List<HomeBanner>> getBanners() async => List<HomeBanner>.from(items);
+
+  @override
+  Future<void> createBanner({
+    required File imageFile,
+    required String title,
+    required int order,
+    String? subtitle,
+    String? linkUrl,
+  }) async {
+    items.add(HomeBanner(
+      id: 'b-${items.length + 1}',
+      title: title,
+      subtitle: subtitle,
+      imageUrl: 'https://example.com/${items.length + 1}.png',
+      linkUrl: linkUrl,
+      order: order,
+    ));
+  }
+
+  @override
+  Future<void> updateBanner({
+    required HomeBanner banner,
+    File? newImageFile,
+  }) async {
+    final idx = items.indexWhere((b) => b.id == banner.id);
+    if (idx != -1) items[idx] = banner;
+  }
+
+  @override
+  Future<void> deleteBanner(HomeBanner banner) async {
+    items.removeWhere((b) => b.id == banner.id);
+  }
+
+  @override
+  Future<void> reorderBanners(List<HomeBanner> orderedBanners) async {
+    items = List<HomeBanner>.from(orderedBanners);
+  }
 }
 
 class _FailingHttpOverrides extends HttpOverrides {
@@ -247,7 +296,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Fajar Tester'), findsOneWidget);
-      expect(find.text('Terbaru'), findsOneWidget);
+      expect(find.byKey(const Key('home_banner_carousel')), findsOneWidget);
       expect(find.text('Divisi'), findsOneWidget);
       expect(find.text('Divisi RnD'), findsWidgets);
 
@@ -264,6 +313,144 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Kembali online! Menyegarkan data...'), findsOneWidget);
       expect(homeRepo.fetchCount, greaterThan(initialFetches));
+    });
+
+    testWidgets('always displays main HIMFO banner first and navigates via arrows and dots only', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: HomeBannerSection(banners: []),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Hanya 1 banner (main banner): tidak tampil panah maupun indikator
+      expect(find.byKey(const Key('home_banner_carousel')), findsOneWidget);
+      expect(find.byKey(const Key('home_banner_prev_button')), findsNothing);
+      expect(find.byKey(const Key('home_banner_next_button')), findsNothing);
+      expect(find.byKey(const Key('home_banner_indicators')), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is ResizeImage &&
+              ((w.image as ResizeImage).imageProvider as AssetImage).assetName ==
+                  'src/features/home/images/banner_himfo.webp',
+        ),
+        findsOneWidget,
+      );
+
+      // Dengan banner tambahan dari admin: tampil panah kiri/kanan & indikator bulat
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: HomeBannerSection(
+              banners: [
+                HomeBanner(
+                  id: 'b-pdh',
+                  title: 'Ramaikan Senin PDH',
+                  imageUrl: 'https://example.com/pdh.webp',
+                  order: 0,
+                ),
+                HomeBanner(
+                  id: 'b-linkedin',
+                  title: 'Ikuti LinkedIn HIMTIKA',
+                  imageUrl: 'https://example.com/linkedin.webp',
+                  order: 1,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('home_banner_prev_button')), findsOneWidget);
+      expect(find.byKey(const Key('home_banner_next_button')), findsOneWidget);
+      expect(find.byKey(const Key('home_banner_indicators')), findsOneWidget);
+      expect(find.byKey(const Key('home_banner_dot_0')), findsOneWidget);
+      expect(find.byKey(const Key('home_banner_dot_1')), findsOneWidget);
+      expect(find.byKey(const Key('home_banner_dot_2')), findsOneWidget);
+
+      // Swipe manual tidak memindahkan slide (NeverScrollableScrollPhysics)
+      final pageView =
+          tester.widget<PageView>(find.byKey(const Key('home_banner_carousel')));
+      expect(pageView.physics, isA<NeverScrollableScrollPhysics>());
+      expect(pageView.controller?.page?.round(), 0);
+
+      // Klik panah kanan -> pindah ke slide #2 (index 1)
+      await tester.tap(find.byKey(const Key('home_banner_next_button')));
+      await tester.pumpAndSettle();
+      expect(pageView.controller?.page?.round(), 1);
+
+      // Klik indikator dot ke-3 -> pindah ke index 2
+      await tester.tap(find.byKey(const Key('home_banner_dot_2')));
+      await tester.pumpAndSettle();
+      expect(pageView.controller?.page?.round(), 2);
+
+      // Klik panah kanan lagi -> loop kembali ke main banner (index 0)
+      await tester.tap(find.byKey(const Key('home_banner_next_button')));
+      await tester.pumpAndSettle();
+      expect(pageView.controller?.page?.round(), 0);
+
+      // Klik panah kiri dari index 0 -> loop ke slide terakhir (index 2)
+      await tester.tap(find.byKey(const Key('home_banner_prev_button')));
+      await tester.pumpAndSettle();
+      expect(pageView.controller?.page?.round(), 2);
+    });
+  });
+
+  group('HomeBannerManagementBloc CRUD & reorder', () {
+    test('creates, reorders, and deletes banners cleanly', () async {
+      final repo = _FakeBannerManagementRepo();
+      final bloc = HomeBannerManagementBloc(repository: repo);
+
+      bloc.add(const FetchHomeBanners());
+      await bloc.stream.firstWhere(
+        (s) => s.status == HomeBannerManagementStatus.loaded,
+      );
+      expect(bloc.state.banners, isEmpty);
+
+      bloc.add(CreateHomeBannerEvent(
+        imageFile: File('dummy_1.png'),
+        title: 'Banner Pertama',
+      ));
+      await bloc.stream.firstWhere(
+        (s) =>
+            s.status == HomeBannerManagementStatus.loaded &&
+            s.banners.length == 1,
+      );
+      expect(bloc.state.banners.first.title, 'Banner Pertama');
+
+      bloc.add(CreateHomeBannerEvent(
+        imageFile: File('dummy_2.png'),
+        title: 'Banner Kedua',
+      ));
+      await bloc.stream.firstWhere(
+        (s) =>
+            s.status == HomeBannerManagementStatus.loaded &&
+            s.banners.length == 2,
+      );
+
+      bloc.add(const MoveHomeBannerEvent(oldIndex: 1, newIndex: 0));
+      await bloc.stream.firstWhere(
+        (s) =>
+            s.status == HomeBannerManagementStatus.loaded &&
+            s.banners.first.title == 'Banner Kedua',
+      );
+      expect(bloc.state.banners[0].order, 0);
+      expect(bloc.state.banners[1].order, 1);
+
+      bloc.add(DeleteHomeBannerEvent(bloc.state.banners.first));
+      await bloc.stream.firstWhere(
+        (s) =>
+            s.status == HomeBannerManagementStatus.loaded &&
+            s.banners.length == 1,
+      );
+      expect(bloc.state.banners.single.title, 'Banner Pertama');
+
+      await bloc.close();
     });
   });
 }

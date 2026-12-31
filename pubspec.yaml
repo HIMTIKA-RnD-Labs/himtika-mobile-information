@@ -96,6 +96,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - src/features/home/images/pattern.png
+    - src/features/home/images/banner_himfo.webp
     - src/features/home/icons/himtika.png
     - src/features/home/icons/hicode.svg
     - src/features/home/icons/hiconnect.svg

@@ -88,10 +88,14 @@ import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/s
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/update_user_roles.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/usecases/get_all_roles_grouped.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/data/datasources/admin_panel_remote_datasource.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/data/datasources/home_banner_management_remote_datasource.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/data/datasources/roles_management_remote_datasource.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/data/repositories/admin_panel_repository_impl.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/data/repositories/home_banner_management_repository_impl.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/data/repositories/roles_management_repository_impl.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/domain/repositories/home_banner_management_repository.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/adminpanel_bloc.dart';
+import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/home_banner_management/home_banner_management_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/roles_management/roles_management_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/bloc/hicode_management/hicode_management_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/domain/repositories/hicode_management_repository.dart';
@@ -335,11 +339,15 @@ Future<void> initDependencies() async {
   // Datasource
   sl.registerLazySingleton<AdminPanelRemoteDatasource>(
       () => AdminPanelRemoteDatasourceImpl(client: sl()));
+  sl.registerLazySingleton<HomeBannerManagementRemoteDatasource>(
+      () => HomeBannerManagementRemoteDatasourceImpl(client: sl()));
   sl.registerLazySingleton<RolesManagementRemoteDatasource>( // <-- BARU
       () => RolesManagementRemoteDatasourceImpl(client: sl()));
   // Repository
   sl.registerLazySingleton<AdminPanelRepository>(
       () => AdminPanelRepositoryImpl(remoteDatasource: sl()));
+  sl.registerLazySingleton<HomeBannerManagementRepository>(
+      () => HomeBannerManagementRepositoryImpl(remoteDatasource: sl()));
   sl.registerLazySingleton<RolesManagementRepository>( // <-- BARU
       () => RolesManagementRepositoryImpl(remoteDatasource: sl()));
   // Usecases
@@ -352,6 +360,9 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => AdminPanelBloc(
         getAdminDashboardInfo: sl(),
         getMyRoles: sl(), // <-- TAMBAHKAN INI
+      ));
+  sl.registerFactory(() => HomeBannerManagementBloc(
+        repository: sl<HomeBannerManagementRepository>(),
       ));
   sl.registerFactory(() => RolesManagementBloc( // <-- BARU
         searchAdminUsers: sl(),

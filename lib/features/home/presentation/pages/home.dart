@@ -185,7 +185,7 @@ class _HomePageViewState extends State<_HomePageView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 16),
                               HomeBannerSection(banners: state.banners),
                               _buildMenuGrid(context, childAspectRatio),
                               const SizedBox(height: 24),
