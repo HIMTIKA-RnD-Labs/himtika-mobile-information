@@ -11,8 +11,9 @@ import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
 import '../widgets/portfolio_post_card.dart';
+import 'account_screen.dart';
 import 'add_portfolio_screen.dart';
-import 'edit_profile_screen.dart';
+import 'manage_interests_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -36,6 +37,7 @@ class _ProfileView extends StatefulWidget {
 class _ProfileViewState extends State<_ProfileView> {
   int _selectedTab = 0; // 0 = Build Space, 1 = Portfolio
   bool _didUpdateProfile = false;
+  bool _isNavigating = false;
 
   Future<void> _refresh() {
     final completer = Completer<void>();
@@ -45,19 +47,61 @@ class _ProfileViewState extends State<_ProfileView> {
     return completer.future;
   }
 
-  Future<void> _openEditProfile(User user) async {
+  Future<void> _openAccount() async {
+    if (_isNavigating) return;
+    _isNavigating = true;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final bloc = context.read<ProfileBloc>();
-    final updated = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: bloc,
-          child: EditProfileScreen(user: user),
+    try {
+      final result = await Navigator.of(context).push<AccountScreenResult>(
+        MaterialPageRoute(
+          builder: (_) => BlocProvider.value(
+            value: bloc,
+            child: const AccountScreen(),
+          ),
         ),
-      ),
-    );
-    if (updated == true) {
-      _didUpdateProfile = true;
+      );
+      if (result?.didUpdateProfile == true) {
+        _didUpdateProfile = true;
+      }
+      if (result?.goHome == true && mounted) {
+        Navigator.of(context).pop(_didUpdateProfile);
+      }
+    } finally {
+      _isNavigating = false;
+    }
+  }
+
+  Future<void> _openManageInterests(User user) async {
+    if (_isNavigating) return;
+    _isNavigating = true;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final bloc = context.read<ProfileBloc>();
+    try {
+      final updated = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => BlocProvider.value(
+            value: bloc,
+            child: ManageInterestsScreen(user: user),
+          ),
+        ),
+      );
+      if (updated == true) {
+        _didUpdateProfile = true;
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('Minat berhasil diperbarui.'),
+                backgroundColor: Colors.green,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        }
+      }
+    } finally {
+      _isNavigating = false;
     }
   }
 
@@ -195,6 +239,10 @@ class _ProfileViewState extends State<_ProfileView> {
             prev.successMessage != curr.successMessage ||
             prev.errorMessage != curr.errorMessage,
         listener: (context, state) {
+          // Pastikan HomePage ikut refresh bila profil diperbarui (termasuk upload avatar async)
+          if (state.successMessage == 'Profil berhasil diperbarui.') {
+            _didUpdateProfile = true;
+          }
           // Hindari duplikasi SnackBar saat halaman EditProfile/AddPortfolio sedang terbuka di atas
           if (ModalRoute.of(context)?.isCurrent != true) return;
           if (state.successMessage != null &&
@@ -412,8 +460,8 @@ class _ProfileViewState extends State<_ProfileView> {
                       ),
                       IconButton(
                         key: const Key('profile_settings_button'),
-                        tooltip: 'Edit Profile',
-                        onPressed: () => _openEditProfile(user),
+                        tooltip: 'Akun',
+                        onPressed: _openAccount,
                         icon: const Icon(
                           Icons.settings_outlined,
                           color: Colors.white,
@@ -543,7 +591,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final interests = user.interests;
     if (interests.isEmpty) {
       return GestureDetector(
-        onTap: () => _openEditProfile(user),
+        onTap: () => _openManageInterests(user),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(

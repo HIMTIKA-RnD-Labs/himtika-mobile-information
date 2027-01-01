@@ -46,6 +46,8 @@ class _InMemoryProfileRepo implements ProfileRepository {
       profileUrl: user.profileUrl,
       bio: bio,
       interests: interests,
+      npm: user.npm,
+      nomorMahasiswa: user.nomorMahasiswa,
       isEmailVerified: user.isEmailVerified,
       isFromUnsika: user.isFromUnsika,
       createdAt: user.createdAt,
@@ -135,6 +137,7 @@ void main() {
     username: 'rafiz67',
     fullName: 'Rafisyah Rizkiyawan',
     email: 'rafiz@example.com',
+    npm: '2310631170029',
     bio: 'Deskripsi user tentang mobile dev & UI/UX.',
     interests: const ['UI/UX', 'Web Dev', 'IoT', 'Mobile Dev', 'AI / ML'],
     isEmailVerified: true,
@@ -227,10 +230,41 @@ void main() {
     expect(find.text('0'), findsOneWidget);
     repo.shouldFailLike = false;
 
-    // 7. Edit Profile via ikon gear
+    // 7. Ketuk ikon gerigi -> masuk ke halaman Akun -> verifikasi konten -> masuk ke Edit Profile
     await tester.tap(find.byKey(const Key('profile_settings_button')));
     await tester.pumpAndSettle();
+    expect(find.text('Akun'), findsOneWidget);
+    expect(find.text('Informasi Akun'), findsOneWidget);
+    expect(find.text('2310631170029'), findsOneWidget);
+    expect(find.text('rafiz@example.com'), findsOneWidget);
+    expect(find.text('Edit Profil'), findsOneWidget);
+    expect(find.text('Kelola Minat'), findsOneWidget);
+
+    // 7a. Expand Kelola Minat ('Selengkapnya' -> tampilkan minat ke-4 & ke-5)
+    final interestsToggle = find.byKey(const Key('account_interests_toggle'));
+    await tester.ensureVisible(interestsToggle);
+    await tester.tap(interestsToggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Mobile Dev'), findsOneWidget);
+    expect(find.text('AI / ML'), findsOneWidget);
+    expect(find.text('Lebih sedikit'), findsOneWidget);
+
+    // 7b. Verifikasi FAQ & Mengalami Gangguan?
+    final faq0 = find.byKey(const Key('account_faq_item_0'));
+    await tester.ensureVisible(faq0);
+    await tester.tap(faq0);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('HIMTIKA Mobile Information'), findsOneWidget);
+    expect(find.text('Mengalami Gangguan?'), findsOneWidget);
+
+    // 7c. Klik bagian Edit Profil -> EditProfileScreen (hanya foto, nama, username, deskripsi; tanpa minat)
+    final editProfileHeader =
+        find.byKey(const Key('account_edit_profile_header'));
+    await tester.ensureVisible(editProfileHeader);
+    await tester.tap(editProfileHeader);
+    await tester.pumpAndSettle();
     expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Minat'), findsNothing);
 
     await tester.enterText(
       find.byKey(const Key('edit_profile_name_field')),
@@ -241,7 +275,46 @@ void main() {
     await tester.tap(saveProfileBtn);
     await tester.pumpAndSettle();
 
+    // Kembali ke halaman Akun dengan nama baru
+    expect(find.text('Akun'), findsOneWidget);
     expect(find.text('Rafisyah R.'), findsWidgets);
+
+    // 7d. Klik bagian Kelola Minat -> ManageInterestsScreen (terpisah dari Edit Profile)
+    final manageInterestsHeader =
+        find.byKey(const Key('account_manage_interests_header'));
+    await tester.ensureVisible(manageInterestsHeader);
+    await tester.tap(manageInterestsHeader);
+    await tester.pumpAndSettle();
+    expect(find.text('Kelola Minat'), findsOneWidget);
+    expect(find.text('Pilih Minat Kamu'), findsOneWidget);
+    expect(find.text('Nama Lengkap'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('manage_interests_custom_field')),
+      'DevOps',
+    );
+    await tester.tap(find.byKey(const Key('manage_interests_add_button')));
+    await tester.pumpAndSettle();
+
+    final saveInterestsBtn =
+        find.byKey(const Key('manage_interests_save_button'));
+    await tester.ensureVisible(saveInterestsBtn);
+    await tester.tap(saveInterestsBtn);
+    await tester.pumpAndSettle();
+
+    // Kembali ke Akun: minat baru tersimpan & nama tetap Rafisyah R.
+    expect(find.text('Akun'), findsOneWidget);
+    expect(find.text('DevOps'), findsOneWidget);
+    expect(find.text('Rafisyah R.'), findsWidgets);
+
+    // Kembali ke ProfileScreen dan pastikan nama & jumlah minat (+3) terupdate
+    final backBtn = find.byKey(const Key('account_back_button'));
+    await tester.ensureVisible(backBtn);
+    await tester.tap(backBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Akun'), findsNothing);
+    expect(find.text('Rafisyah R.'), findsWidgets);
+    expect(find.text('+3'), findsOneWidget);
   });
 
   testWidgets('PortfolioDetailScreen loads shared portfolio and supports like',

@@ -17,29 +17,13 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  static const List<String> _presetInterests = [
-    'UI/UX',
-    'Web Dev',
-    'Mobile Dev',
-    'IoT',
-    'AI / ML',
-    'Data Science',
-    'Cyber Security',
-    'Networking',
-    'Game Dev',
-    'Cloud',
-  ];
-
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
 
   late final TextEditingController _nameController;
   late final TextEditingController _usernameController;
   late final TextEditingController _bioController;
-  final TextEditingController _customInterestController =
-      TextEditingController();
 
-  late List<String> _selectedInterests;
   File? _pickedAvatar;
   bool _isPicking = false;
   bool _awaitingSubmit = false;
@@ -50,7 +34,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController = TextEditingController(text: widget.user.fullName);
     _usernameController = TextEditingController(text: widget.user.username);
     _bioController = TextEditingController(text: widget.user.bio ?? '');
-    _selectedInterests = List<String>.from(widget.user.interests);
   }
 
   @override
@@ -58,7 +41,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController.dispose();
     _usernameController.dispose();
     _bioController.dispose();
-    _customInterestController.dispose();
     super.dispose();
   }
 
@@ -82,47 +64,43 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  void _toggleInterest(String tag) {
-    setState(() {
-      if (_selectedInterests.contains(tag)) {
-        _selectedInterests.remove(tag);
-      } else {
-        _selectedInterests.add(tag);
-      }
-    });
-  }
-
-  void _addCustomInterest() {
-    final text = _customInterestController.text.trim();
-    if (text.isEmpty) return;
-    final exists = _selectedInterests
-        .any((e) => e.toLowerCase() == text.toLowerCase());
-    if (!exists) {
-      setState(() => _selectedInterests.add(text));
-    }
-    _customInterestController.clear();
-  }
-
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     if (_awaitingSubmit) return;
 
+    final bloc = context.read<ProfileBloc>();
+    final latestUser = bloc.state.user ?? widget.user;
+    final nextName = _nameController.text.trim();
+    final nextUsername = _usernameController.text.trim();
+    final nextBio = _bioController.text.trim();
+    final currentBio = (latestUser.bio ?? '').trim();
+
+    final hasChanges = nextName != latestUser.fullName ||
+        nextUsername != latestUser.username ||
+        nextBio != currentBio ||
+        _pickedAvatar != null;
+    if (!hasChanges) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+
     setState(() => _awaitingSubmit = true);
-    context.read<ProfileBloc>().add(UpdateMyProfileEvent(
-          fullName: _nameController.text.trim(),
-          username: _usernameController.text.trim(),
-          bio: _bioController.text.trim(),
-          interests: List<String>.from(_selectedInterests),
-          newAvatarFile: _pickedAvatar,
-        ));
+    bloc.add(UpdateMyProfileEvent(
+      fullName: nextName,
+      username: nextUsername,
+      bio: nextBio,
+      interests: List<String>.from(latestUser.interests),
+      newAvatarFile: _pickedAvatar,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.paddingOf(context).top;
-    final allChips = <String>{..._presetInterests, ..._selectedInterests}.toList();
 
-    return BlocListener<ProfileBloc, ProfileState>(
+    return PopScope(
+      canPop: !_awaitingSubmit,
+      child: BlocListener<ProfileBloc, ProfileState>(
       listenWhen: (prev, curr) =>
           _awaitingSubmit &&
           prev.status == ProfileStatus.submitting &&
@@ -323,72 +301,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           'Ceritakan sedikit tentang dirimu...',
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Minat',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: allChips.map((tag) {
-                          final selected = _selectedInterests.contains(tag);
-                          return FilterChip(
-                            label: Text(tag),
-                            selected: selected,
-                            selectedColor: const Color(0xFF0077CC),
-                            checkmarkColor: Colors.white,
-                            labelStyle: TextStyle(
-                              color: selected ? Colors.white : Colors.black87,
-                              fontWeight: FontWeight.w500,
-                              fontSize: 12.5,
-                            ),
-                            backgroundColor: const Color(0xFFF3F4F6),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              side: BorderSide(
-                                color: selected
-                                    ? const Color(0xFF0077CC)
-                                    : const Color(0xFFE5E7EB),
-                              ),
-                            ),
-                            onSelected: _awaitingSubmit
-                                ? null
-                                : (_) => _toggleInterest(tag),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _customInterestController,
-                              enabled: !_awaitingSubmit,
-                              decoration: _decoration('Tambah minat lainnya...'),
-                              onSubmitted: (_) => _addCustomInterest(),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          ElevatedButton(
-                            onPressed:
-                                _awaitingSubmit ? null : _addCustomInterest,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0077CC),
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(48, 48),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Icon(Icons.add),
-                          ),
-                        ],
-                      ),
                       const SizedBox(height: 28),
                       Center(
                         child: SizedBox(
@@ -432,6 +344,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
