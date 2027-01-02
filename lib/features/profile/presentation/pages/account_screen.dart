@@ -1,17 +1,18 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:himtika_mobile_information/core/helpers/image_optimizer.dart';
+import 'package:himtika_mobile_information/core/injection_container.dart';
+import 'package:himtika_mobile_information/features/auth/application/auth_controller.dart';
 import 'package:himtika_mobile_information/features/auth/domain/entities/user.dart';
+import 'package:himtika_mobile_information/features/auth/presentation/widgets/logout_confirm_dialog.dart';
 import 'package:himtika_mobile_information/features/calendar/presentation/pages/notification_page.dart';
 import 'package:himtika_mobile_information/features/home/presentation/widgets/home_support_card.dart';
 import 'package:himtika_mobile_information/utility/undermaintance_screen.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
+import '../widgets/avatar_picker_flow.dart';
 import 'edit_profile_screen.dart';
 import 'manage_interests_screen.dart';
 
@@ -26,7 +27,14 @@ class AccountScreenResult {
 }
 
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key});
+  final AvatarImagePickCallback? pickAvatar;
+  final Future<void> Function()? onLogout;
+
+  const AccountScreen({
+    super.key,
+    this.pickAvatar,
+    this.onLogout,
+  });
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -56,12 +64,12 @@ class _AccountScreenState extends State<AccountScreen> {
     ),
   ];
 
-  final ImagePicker _picker = ImagePicker();
   bool _didUpdateProfile = false;
   bool _showAllInterests = false;
   bool _isPickingAvatar = false;
   bool _awaitingAvatarUpdate = false;
   bool _isNavigating = false;
+  bool _isLoggingOut = false;
   int? _expandedFaqIndex;
 
   void _popWithResult({bool goHome = false}) {
@@ -75,7 +83,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _openEditProfile(User user) async {
-    if (_isNavigating || _awaitingAvatarUpdate) return;
+    if (_isNavigating || _awaitingAvatarUpdate || _isLoggingOut) return;
     _isNavigating = true;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final bloc = context.read<ProfileBloc>();
@@ -85,7 +93,10 @@ class _AccountScreenState extends State<AccountScreen> {
         MaterialPageRoute(
           builder: (_) => BlocProvider.value(
             value: bloc,
-            child: EditProfileScreen(user: latestUser),
+            child: EditProfileScreen(
+              user: latestUser,
+              pickAvatar: widget.pickAvatar,
+            ),
           ),
         ),
       );
@@ -107,7 +118,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _openManageInterests(User user) async {
-    if (_isNavigating || _awaitingAvatarUpdate) return;
+    if (_isNavigating || _awaitingAvatarUpdate || _isLoggingOut) return;
     _isNavigating = true;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final bloc = context.read<ProfileBloc>();
@@ -153,14 +164,19 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _pickAndUploadAvatar(User user) async {
-    if (_isPickingAvatar || _awaitingAvatarUpdate || _isNavigating) return;
+    if (_isPickingAvatar ||
+        _awaitingAvatarUpdate ||
+        _isNavigating ||
+        _isLoggingOut) {
+      return;
+    }
     _isPickingAvatar = true;
     try {
-      final picked = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
+      final confirmedFile = await AvatarPickerFlow.pickAndConfirm(
+        context,
+        pickImage: widget.pickAvatar,
       );
-      if (!mounted || picked == null) return;
+      if (!mounted || confirmedFile == null) return;
 
       final bloc = context.read<ProfileBloc>();
       final latestUser = bloc.state.user ?? user;
@@ -171,21 +187,42 @@ class _AccountScreenState extends State<AccountScreen> {
           username: latestUser.username,
           bio: latestUser.bio,
           interests: List<String>.from(latestUser.interests),
-          newAvatarFile: File(picked.path),
+          newAvatarFile: confirmedFile,
         ),
       );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Gagal membuka galeri.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
     } finally {
       _isPickingAvatar = false;
+    }
+  }
+
+  Future<void> _confirmAndLogout() async {
+    if (_isLoggingOut || _awaitingAvatarUpdate || _isNavigating) return;
+    final confirmed = await showLogoutConfirmDialog(context);
+    if (!confirmed || !mounted) return;
+
+    setState(() => _isLoggingOut = true);
+    try {
+      if (widget.onLogout != null) {
+        await widget.onLogout!();
+      } else {
+        await sl<AuthController>().signOut();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Gagal keluar akun. Silakan coba lagi.'),
+              backgroundColor: Colors.redAccent,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoggingOut = false);
+      }
     }
   }
 
@@ -324,6 +361,8 @@ class _AccountScreenState extends State<AccountScreen> {
                       _buildFaqSection(),
                       const SizedBox(height: 24),
                       const HomeSupportCard(),
+                      const SizedBox(height: 16),
+                      _buildLogoutSection(),
                       const SizedBox(height: 28),
                     ],
                   ),
@@ -847,6 +886,63 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLogoutSection() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: _buildCardContainer(
+        child: InkWell(
+          key: const Key('account_logout_button'),
+          onTap: _isLoggingOut ? null : _confirmAndLogout,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: _isLoggingOut
+                      ? const Padding(
+                          padding: EdgeInsets.all(10),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFFDC2626),
+                          ),
+                        )
+                      : const Icon(
+                          Icons.logout_rounded,
+                          color: Color(0xFFDC2626),
+                          size: 22,
+                        ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Text(
+                    'Logout',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFDC2626),
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFFDC2626),
+                  size: 22,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

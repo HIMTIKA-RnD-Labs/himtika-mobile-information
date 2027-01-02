@@ -1,13 +1,17 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/features/auth/domain/entities/user.dart';
 import 'package:himtika_mobile_information/features/profile/domain/entities/user_portfolio.dart';
 import 'package:himtika_mobile_information/features/profile/domain/entities/user_profile_data.dart';
 import 'package:himtika_mobile_information/features/profile/domain/repositories/profile_repository.dart';
 import 'package:himtika_mobile_information/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:himtika_mobile_information/features/profile/presentation/bloc/profile_event.dart';
+import 'package:himtika_mobile_information/features/profile/presentation/pages/account_screen.dart';
 import 'package:himtika_mobile_information/features/profile/presentation/pages/portfolio_detail_screen.dart';
 import 'package:himtika_mobile_information/features/profile/presentation/pages/profile_screen.dart';
 
@@ -15,6 +19,7 @@ class _InMemoryProfileRepo implements ProfileRepository {
   User user;
   List<UserPortfolio> portfolios;
   bool shouldFailLike = false;
+  File? lastUploadedAvatar;
 
   _InMemoryProfileRepo({
     required this.user,
@@ -37,6 +42,9 @@ class _InMemoryProfileRepo implements ProfileRepository {
     required List<String> interests,
     File? newAvatarFile,
   }) async {
+    if (newAvatarFile != null) {
+      lastUploadedAvatar = newAvatarFile;
+    }
     user = User(
       id: user.id,
       authId: user.authId,
@@ -355,5 +363,104 @@ void main() {
     await tester.tap(find.byKey(const Key('portfolio_like_p-share-1')));
     await tester.pumpAndSettle();
     expect(find.text('68'), findsOneWidget);
+  });
+
+  testWidgets(
+      'AccountScreen supports Camera/Gallery retry-confirm avatar flow and Yakin Logout popup',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+
+    repo = _InMemoryProfileRepo(user: baseUser);
+    registerProfileDeps(repo);
+
+    final pickedSources = <ImageSource>[];
+    int pickCount = 0;
+    int logoutCalls = 0;
+
+    final bloc = ProfileBloc(repository: repo)..add(const LoadMyProfile());
+    addTearDown(bloc.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider.value(
+          value: bloc,
+          child: AccountScreen(
+            pickAvatar: (source) async {
+              pickedSources.add(source);
+              pickCount++;
+              return File('mock_avatar_$pickCount.png');
+            },
+            onLogout: () async {
+              logoutCalls++;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Alur Kamera: Pilih Media -> Kamera -> Ulangi (Iya) -> Gunakan Foto (Tidak ulangi)
+    await tester.tap(find.byKey(const Key('account_edit_avatar_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih Media'), findsOneWidget);
+    expect(find.text('Kamera'), findsOneWidget);
+    expect(find.text('Galeri'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('avatar_source_camera')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gunakan Foto Ini?'), findsOneWidget);
+    expect(find.text('Ulangi'), findsOneWidget);
+
+    // Pilih Ulangi -> memanggil kamera kedua kalinya
+    await tester.tap(find.byKey(const Key('avatar_confirm_retry')));
+    await tester.pumpAndSettle();
+    expect(pickedSources, [ImageSource.camera, ImageSource.camera]);
+    expect(find.text('Gunakan Foto Ini?'), findsOneWidget);
+
+    // Konfirmasi Gunakan Foto -> upload avatar ke-2
+    await tester.tap(find.byKey(const Key('avatar_confirm_use')));
+    await tester.pumpAndSettle();
+    expect(repo.lastUploadedAvatar?.path, 'mock_avatar_2.png');
+
+    // 2. Alur Galeri: Pilih Media -> Galeri -> Foto Sudah Benar? -> Pilih Ulang -> Gunakan Foto
+    pickedSources.clear();
+    await tester.tap(find.byKey(const Key('account_edit_avatar_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('avatar_source_gallery')));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto Sudah Benar?'), findsOneWidget);
+    expect(find.text('Pilih Ulang'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('avatar_confirm_retry')));
+    await tester.pumpAndSettle();
+    expect(pickedSources, [ImageSource.gallery, ImageSource.gallery]);
+
+    await tester.tap(find.byKey(const Key('avatar_confirm_use')));
+    await tester.pumpAndSettle();
+    expect(repo.lastUploadedAvatar?.path, 'mock_avatar_4.png');
+
+    // Tunggu SnackBar sukses upload avatar hilang sebelum tap Logout di paling bawah
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // 3. Alur Logout: Klik Logout -> Pop Up "Yakin Logout?" -> Tidak (batal) -> Iya, Logout
+    final logoutBtn = find.byKey(const Key('account_logout_button'));
+    await tester.ensureVisible(logoutBtn);
+    await tester.tap(logoutBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Yakin Logout?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('logout_cancel_button')));
+    await tester.pumpAndSettle();
+    expect(logoutCalls, 0);
+    expect(find.text('Akun'), findsOneWidget);
+
+    await tester.tap(logoutBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('logout_confirm_button')));
+    await tester.pumpAndSettle();
+    expect(logoutCalls, 1);
   });
 }

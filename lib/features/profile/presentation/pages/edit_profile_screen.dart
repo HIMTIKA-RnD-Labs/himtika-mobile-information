@@ -1,16 +1,21 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:himtika_mobile_information/features/auth/domain/entities/user.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
+import '../widgets/avatar_picker_flow.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final User user;
+  final AvatarImagePickCallback? pickAvatar;
 
-  const EditProfileScreen({super.key, required this.user});
+  const EditProfileScreen({
+    super.key,
+    required this.user,
+    this.pickAvatar,
+  });
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -18,7 +23,6 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _picker = ImagePicker();
 
   late final TextEditingController _nameController;
   late final TextEditingController _usernameController;
@@ -45,20 +49,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickAvatar() async {
-    if (_isPicking) return;
+    if (_isPicking || _awaitingSubmit) return;
     _isPicking = true;
     try {
-      final picked = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
+      final confirmedFile = await AvatarPickerFlow.pickAndConfirm(
+        context,
+        pickImage: widget.pickAvatar,
       );
-      if (!mounted || picked == null) return;
-      setState(() => _pickedAvatar = File(picked.path));
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal membuka galeri.')),
-      );
+      if (!mounted || confirmedFile == null) return;
+      setState(() => _pickedAvatar = confirmedFile);
     } finally {
       _isPicking = false;
     }

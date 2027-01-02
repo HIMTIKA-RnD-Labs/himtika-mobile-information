@@ -55,6 +55,10 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 
+	<key>NSCameraUsageDescription</key>
+	<string>HIMFO membutuhkan akses kamera untuk mengambil foto profil.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>HIMFO membutuhkan akses galeri untuk memilih foto profil dan gambar portfolio.</string>
 	<key>LSApplicationQueriesSchemes</key>
     <array>
       <string>https</string>

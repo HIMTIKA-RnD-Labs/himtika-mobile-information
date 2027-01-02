@@ -264,6 +264,7 @@ class ProfileRemoteDatasourceImpl implements ProfileRemoteDatasource {
         'user_id': userId,
       },
       onConflict: 'portfolio_id,user_id',
+      ignoreDuplicates: true,
     );
   }
 

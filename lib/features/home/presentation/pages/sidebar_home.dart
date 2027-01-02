@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:himtika_mobile_information/features/AdminPanel/presentation/pages/dashboard.dart';
 import 'package:himtika_mobile_information/core/injection_container.dart';
 import 'package:himtika_mobile_information/features/auth/application/auth_controller.dart';
+import 'package:himtika_mobile_information/features/auth/presentation/widgets/logout_confirm_dialog.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_bloc.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_event.dart';
 import 'package:himtika_mobile_information/features/home/presentation/bloc/home_state.dart';
@@ -87,7 +88,10 @@ class SidebarHome extends StatelessWidget {
                             const Icon(Icons.logout, color: Colors.redAccent),
                         title: const Text('Sign Out',
                             style: TextStyle(color: Colors.redAccent)),
-                        onTap: () {
+                        onTap: () async {
+                          final confirmed =
+                              await showLogoutConfirmDialog(context);
+                          if (!confirmed || !context.mounted) return;
                           Navigator.pop(context);
                           authController.signOut();
                         },
